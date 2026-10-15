@@ -2,6 +2,8 @@
 _.file = "~/.config/mise/.env"
 
 [tools]
+"cargo:cargo-nextest" = "0.9.148"
+typst = "0.15.1"
 "cargo:typst-live" = "latest"
 bun = "latest"
 python = "3.10"
