@@ -152,4 +152,8 @@ alias nproc="sysctl -n hw.physicalcpu"
 alias mr="mise run"
 alias voxconvert="/Applications/vengi-voxconvert.app/Contents/MacOS/vengi-voxconvert"
 alias vox2fbx='blender --background --python convert.py -- out128x.vox model.fbx'
+alias ct='command codex'
+codex() {
+  open -a "ChatGPT" "${1:-.}"
+}
 # misc
