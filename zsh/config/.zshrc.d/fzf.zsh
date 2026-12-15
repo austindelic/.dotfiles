@@ -38,3 +38,13 @@ bindkey -M vicmd '^X^P' shell-palette
 bindkey -M viins '^[e' edit-command-line
 bindkey -M viins '^[.' insert-last-word
 bindkey -M viins '^ ' autosuggest-accept
+
+# The async worker waits for a PID handshake even when the buffer is ready.
+# Show the edit before starting the worker, including on a busy machine.
+if [[ $_plugin_loader == sheldon ]] && (( $+functions[_zsh_autosuggest_async_request] )); then
+  functions[_dots_suggest_request]=$functions[_zsh_autosuggest_async_request]
+  _zsh_autosuggest_async_request() {
+    zle -R
+    _dots_suggest_request "$@"
+  }
+fi

@@ -71,6 +71,16 @@ for flags in ('-c', '-lc'):
     subprocess.run(['/bin/zsh', flags, '[[ -n $ZDOTDIR && ! -o interactive && ! -o zle ]]'], check=True)
 with tempfile.TemporaryDirectory() as temp:
     root = Path(temp).resolve()
+    # Simulate a terminal launched outside another Homebrew shell. Verify that
+    # a cache hit picks up the new caller's environment, even with spaces.
+    for suffix in ('first path', 'second path'):
+        env = dict(os.environ, XDG_CACHE_HOME=temp, INFOPATH=suffix)
+        for name in ('HOMEBREW_PREFIX', 'HOMEBREW_CELLAR', 'HOMEBREW_REPOSITORY'):
+            env.pop(name, None)
+        subprocess.run(['/bin/zsh', '-lc',
+                        '[[ $HOMEBREW_PREFIX == /opt/homebrew && $INFOPATH == /opt/homebrew/share/info:"$1" ]]',
+                        'zsh', suffix], env=env, check=True)
+    assert (root/'zsh/brew.zsh').stat().st_size
     project = root/'Projects/sample dir'
     project.mkdir(parents=True)
     (project/'.mise.toml').write_text('[env]\nDOTS_PROBE = "yes"\n')

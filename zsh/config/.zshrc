@@ -49,7 +49,7 @@ if (( $+functions[run-compinit] )); then
   fi
 fi
 # >>> TNS managed setup >>>
-[[ $HOMEBREW_PREFIX == /opt/homebrew ]] || eval "$('/opt/homebrew/bin/brew' shellenv)"
+[[ $HOMEBREW_PREFIX == /opt/homebrew ]] || source "$ZDOTDIR/.brew.zsh"
 eval "$('/opt/homebrew/bin/mise' activate zsh)"
 # <<< TNS managed setup <<<
 (( $+functions[compdef] )) && compdef _dots dots
