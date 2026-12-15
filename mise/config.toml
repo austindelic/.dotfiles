@@ -23,3 +23,8 @@ ollama = "latest"
 pkl = "latest"
 [settings]
 experimental = true
+
+# `mise dot add` and `mise bootstrap packages use -g` write to these files.
+[settings.write_targets]
+dotfiles = "~/.config/mise/conf.d/dotfiles.toml"
+packages = "~/.config/mise/conf.d/packages.toml"

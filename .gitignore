@@ -12,3 +12,10 @@
 *.zwc.old
 .DS_Store
 .env
+
+# Rewritten by apps, or specific to this Mac
+codex/config.toml
+gh/hosts.yml
+*.local.toml
+*.tns-backup.*
+*.before-*

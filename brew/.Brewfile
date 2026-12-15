@@ -1,7 +1,6 @@
 # Brewfile
 
 # CLI tools
-brew "dotter"
 brew "git"
 brew "git-lfs"
 brew "gcc"

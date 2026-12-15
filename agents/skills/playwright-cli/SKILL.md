@@ -6,6 +6,12 @@ allowed-tools: Bash(playwright-cli:*) Bash(npx:*) Bash(npm:*)
 
 # Browser Automation with playwright-cli
 
+## Required cleanup
+
+Always close every browser session you opened as soon as its work is done, including after failures or interrupted workflows. Run `mise exec -- playwright-cli -s=<session> close` for each named session, or `mise exec -- playwright-cli close` for the default session, using the same CLI version and working directory that opened it. Put cleanup in a `finally` block or shell trap when scripting. Only leave a session open when the user explicitly requests it.
+
+Before handoff, verify that your sessions and their browser processes have exited; an empty `playwright-cli list` alone is insufficient when leftover processes are suspected. If normal close fails, terminate only the confirmed processes belonging to your sessions. Use `close-all` or `kill-all` only when every affected session belongs to the task or the user explicitly requests closing all sessions. Detach from user-owned browsers connected with `attach` instead of closing them. Stop temporary preview servers you started once they are no longer needed.
+
 ## Quick start
 
 ```bash
