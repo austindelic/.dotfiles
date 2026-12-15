@@ -18,13 +18,6 @@
   expected executable and environment. Do not print credentials or secret
   environment values while diagnosing access.
 
-## Browser verification
-
-- For user-facing web changes, use the Playwright CLI skill to test the actual
-  affected flow before completion.
-- Check relevant console errors, failed network requests and expected UI state.
-- Do not launch browser automation for backend-only or non-web tasks.
-
 ## Git and pull requests
 
 - Commit task-related changes after coherent milestones and before handoff.

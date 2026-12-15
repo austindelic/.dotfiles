@@ -24,7 +24,7 @@ cd "$home"
 isolated env MISE_CONFIG_DIR="$repo/mise" mise dot apply >/dev/null
 isolated mise dot status --json | jq -e '.files | length > 0 and all(.state == "applied")' >/dev/null
 [[ -L .zshenv && -L .config/zsh/.zshrc.d/dots.zsh && -L .config/mise/.env ]]
-[[ -f .agents/skills/playwright-cli/SKILL.md && ! -e .codex/config.toml ]]
+[[ -f .agents/skills/find-docs/SKILL.md && ! -e .codex/config.toml ]]
 for asset in "$repo"/{wallpapers/*/*,ghostty/icons/*.icns}; do
   if head -c 100 "$asset" | grep -q '^version https://git-lfs'; then
     print -u2 "Unresolved LFS pointer: $asset"

@@ -19,7 +19,6 @@ java = "latest"
 ollama = "latest"
 "cargo:voxquant" = "latest"
 "github:zeux/meshoptimizer" = "latest"
-"npm:playwright-cli" = "latest"
 pkl = "latest"
 [settings]
 experimental = true
