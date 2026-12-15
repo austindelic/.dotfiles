@@ -10,23 +10,28 @@ import struct
 import sys
 import tempfile
 import termios
-from time import monotonic
+from time import monotonic, sleep
 
 READY = b'\033[?2004h'  # ZLE enables bracketed paste when accepting input
-PROMPT = b'\033[J'       # first clear-to-end sequence in the P10k prompt
+PROMPT = '\uf179'.encode()  # first visible glyph of this Mac's P10k prompt
 
 
-def measure(config, probe):
+def measure(config, probe, warmup=False, *, flags="-il", check=None):
     home = Path.home()
-    # Only redirect ZDOTDIR in the child. Keep tool, plugin and auth locations.
+    # Separate prompt and completion caches. Reuse installed binaries and mise metadata.
+    probe.mkdir(exist_ok=True)
+    cache = Path(os.environ.get('XDG_CACHE_HOME', home/'.cache'))
+    for name in ('mise', 'gitstatus'):
+        if (cache/name).exists() and not (probe/name).exists():
+            (probe/name).symlink_to(cache/name)
     (probe / '.zshenv').write_text('source ~/.zshenv\nexport ZDOTDIR=$BENCH_CONFIG\n')
     started = monotonic()
     pid, fd = pty.fork()
     if not pid:
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', 32, 124, 0, 0))
         os.chdir(home)
-        os.environ.update(ZDOTDIR=str(probe), BENCH_CONFIG=str(config), TERM='xterm-256color')
-        os.execv('/bin/zsh', ['zsh', '-il'])
+        os.environ.update(XDG_CACHE_HOME=str(probe), ZDOTDIR=str(probe), BENCH_CONFIG=str(config), TERM='xterm-256color')
+        os.execv('/bin/zsh', ['zsh', flags])
 
     pending = bytearray()
 
@@ -49,6 +54,13 @@ def measure(config, probe):
         return expect(marker) - before
 
     try:
+        if check:
+            return check(fd, expect)
+        if warmup:
+            expect(READY)
+            sleep(.4)  # allow P10k's idle cache writer to finish
+            os.write(fd, b' exit\n')
+            return
         # Queue input before the prompt. The expanded marker cannot match echo.
         os.write(fd, b' print __bench_$((40+2))\n')
         prompt = expect(PROMPT) - started
@@ -57,16 +69,23 @@ def measure(config, probe):
         typing = timed(b'Q', b'Q')
         # Erase the probe character and execute a history-ignored no-op.
         command = timed(b'\x7f :\n')
+        # A queued widget acknowledges Tab after ZLE returns from completion.
+        timed(b" _bench_done() { print -nu2 __tab_done; BUFFER='' }; zle -N _bench_done; bindkey '^XZ' _bench_done\n")
+        os.write(fd, b' : ~/.dotfiles/zsh/conf')
+        sleep(.06)
+        tab = timed(b'\t\x18Z', b'__tab_done')
+        os.write(fd, b'\n')
+        expect(READY)
         change = timed(b' builtin cd /tmp\n')
         os.write(fd, b' exit\n')
-        return [v * 1000 for v in (prompt, first, typing, command, change)]
+        return [v * 1000 for v in (prompt, first, typing, command, tab, change)]
     finally:
         os.close(fd)
         os.waitpid(pid, 0)
 
 
 def main():
-    count, baseline = sys.argv[1:]
+    count, baseline, mode = sys.argv[1:]
     if not count.isdecimal() or not 1 <= int(count) <= 100:
         raise SystemExit('Use --runs 1 through 100')
     configs = {'current': Path('zsh/config').resolve()}
@@ -76,14 +95,16 @@ def main():
             raise SystemExit('Expected an absolute baseline directory containing .zshrc')
     results = {k: [] for k in configs}
     with tempfile.TemporaryDirectory() as tmp:
-        for i in range(int(count) + 1):
+        if mode == 'warm':
+            for key, config in configs.items():
+                measure(config.resolve(), Path(tmp)/key, warmup=True)
+        for i in range(int(count)):
             for key in list(configs)[::1 if i % 2 == 0 else -1]:
-                sample = measure(configs[key].resolve(), Path(tmp))
-                if i:  # exclude the warm-up
-                    results[key].append(sample)
-    print(f'{count} warm runs per config, milliseconds (median / p95)')
+                probe = Path(tmp)/(key if mode == 'warm' else f'{key}-{i}')
+                results[key].append(measure(configs[key].resolve(), probe))
+    print(f'{count} {mode} runs per config, milliseconds (median / p95)')
     print('metric'.ljust(16), *(k.rjust(17) for k in configs))
-    for index, label in enumerate(('prompt paint', 'first command', 'key echo', 'command', 'cd')):
+    for index, label in enumerate(('prompt paint', 'first command', 'key echo', 'command', 'first Tab', 'cd')):
         row = []
         for samples in results.values():
             values = sorted(sample[index] for sample in samples)

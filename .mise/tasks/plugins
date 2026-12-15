@@ -1,0 +1,26 @@
+#!/bin/zsh -ef
+#MISE description="Review or generate the pinned Sheldon plugin bundle"
+#USAGE flag "--apply" help="Install the declared revisions and replace the generated init script"
+manifest=$PWD/zsh/plugins.toml
+data=$HOME/.local/share/dots/sheldon
+if [[ ${usage_apply:-false} != true ]]; then
+  grep -E '^(github|rev) =' "$manifest"
+  print "Bundle: $data/init.zsh"
+  exit 0
+fi
+umask 077
+mkdir -p "$data"
+tmp=$(mktemp "$data/init.XXXXXX")
+trap 'rm -f -- "$tmp"' EXIT
+# Validate all pinned checkouts before loading any plugin. Keep the guard in
+# the generated file so an incomplete data directory can fall back cleanly.
+while IFS='"' read -r key repo rest; do
+  [[ $key == 'github = ' ]] || continue
+  print -r -- "[[ -d ${(q)data}/repos/github.com/$repo ]] || return 1"
+done < "$manifest" > "$tmp"
+print 'source "$ZDOTDIR/.zvm-init.zsh"' >> "$tmp"
+mise exec sheldon@0.8.6 -- sheldon --config-file "$manifest" --data-dir "$data" source --relock >> "$tmp"
+grep -q 'powerlevel10k.zsh-theme' "$tmp"
+print 'return 0' >> "$tmp"
+/bin/zsh -fn "$tmp"
+mv -f "$tmp" "$data/init.zsh"

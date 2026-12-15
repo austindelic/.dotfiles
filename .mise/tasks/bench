@@ -2,4 +2,7 @@
 #MISE description="Measure warm Zsh latency in a PTY, optionally against another config"
 #USAGE flag "--baseline <directory>" help="Trusted ZDOTDIR containing the old .zshrc"
 #USAGE flag "--runs <count>" default="10"
-exec python3 .mise/lib/bench.py "${usage_runs:-10}" "${usage_baseline:-}"
+#USAGE flag "--cold" help="Use fresh Zsh caches for each sample"
+mode=warm
+if [[ ${usage_cold:-false} == true ]]; then mode=cold; fi
+exec python3 .mise/lib/bench.py "${usage_runs:-10}" "${usage_baseline:-}" "$mode"

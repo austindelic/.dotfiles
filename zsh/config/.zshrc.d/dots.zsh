@@ -14,7 +14,8 @@ _dots() {
   else
     local -a flags=(--help)
     case $words[2] in
-      backup|clean|sync|update|upgrade|restore|weekly|report) flags+=(--apply) ;;
+      backup|clean|sync|update|upgrade|restore|weekly|report|plugins) flags+=(--apply) ;;
+      bench) flags+=(--baseline --runs --cold) ;;
       skills) flags+=(--verify) ;;
     esac
     _values 'option' $flags
