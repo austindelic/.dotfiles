@@ -113,7 +113,7 @@ function sourcecddf() {
 # menus
 alias tools='tools_menu'
 alias help='tools'
-alias p='cproj'
+alias p=project
 alias wo='wproj'
 #modern unix:
 # alias cat='bat'
