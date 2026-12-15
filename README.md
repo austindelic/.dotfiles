@@ -178,3 +178,21 @@ Run `mise exec -- prek run --all-files` and `dots test` before sharing.
 The Git hook checks staged content with Gitleaks. CI scans the checkout
 commit and runs the deployment fixture without private profiles or a full
 workstation installation.
+
+## Zsh shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| Left Option-P | Switch to a project under ~/Projects and keep the current command line |
+| `p [query]` / `wo [query]` | Filter projects or work directories with a preview |
+| `cdf [query]` | Find a directory under the current one |
+| Ctrl-Space | Accept the autosuggestion |
+| Ctrl-R | Search Atuin history |
+| Ctrl-T / Left Option-C | Insert a file path or change directory |
+| Ctrl-X Ctrl-E | Edit the command line in Zed |
+| Shift-Left / Right / Up | Go back, forward or up a directory |
+
+`dots bench` measures startup through exit. The login shell runs in a
+pseudo-terminal so interactive plugins can initialise. Homebrew Atuin and
+zoxide init scripts are cached under `$XDG_CACHE_HOME/zsh` by version.
+Editing their config or the activation script refreshes the cache on startup.

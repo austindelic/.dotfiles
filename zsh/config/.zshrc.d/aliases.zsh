@@ -10,20 +10,23 @@ function yazi-wrapper() {
 	rm -f -- "$tmp"
 }
 
-function cproj() {
-  local dir
-  dir=$(fd . ~/Projects -t d -d 1 -x basename {} \
-    | fzf --height=40% --reverse --border --prompt='project> ') || return
-
-  cd "$HOME/Projects/$dir"
+# Run the picker in its own directory so previews resolve relative paths.
+_pick_directory() {
+  local root=$1 label=$2 query=$3 selected
+  shift 3
+  [[ -d $root ]] || { print -u2 "Missing directory: $root"; return 1; }
+  IFS= read -r -d '' selected < <(
+    builtin cd -q -- "$root" || exit 1
+    fd --type d --print0 --strip-cwd-prefix "$@" |
+      fzf --read0 --print0 --height=50% --reverse --border --prompt="$label> " \
+          --query="$query" --preview 'eza -1 --color=always --icons=always -- {}'
+  ) || return 1
+  builtin cd -- "$root/$selected"
 }
-function wproj() {
-  local dir
-  dir=$(fd . ~/work -t d -d 1 -x basename {} \
-    | fzf --height=40% --reverse --border --prompt='work> ') || return
+cproj() { _pick_directory "$HOME/Projects" project "$*" --max-depth 1; }
+wproj() { _pick_directory "$HOME/work" work "$*" --max-depth 1; }
+cdf()   { _pick_directory "$PWD" directory "$*"; }
 
-  cd "$HOME/work/$dir"
-}
 function fkill {   # fkill, or fkill KILL to force
   local pid
   pid=$(ps -axo pid,user,command | fzf --header-lines=1 --height 40% --reverse | awk '{print $1}') || return
@@ -136,7 +139,6 @@ alias ..='cd ..'
 alias ...='cd ../..'
 alias ....='cd ../../..'
 alias -- -='cd -'            # go back
-alias cdf='cd "$(fd --type d | fzf)"'
 alias ll='eza -lha --icons --group-directories-first'
 alias lt='eza --tree --level=2 --icons'
 alias ltt='eza --tree --level=4 --icons'
