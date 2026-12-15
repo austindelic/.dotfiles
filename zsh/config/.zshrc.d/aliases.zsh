@@ -2,12 +2,16 @@
 #
 # .aliases - Set whatever shell aliases you want.
 #
-function yazi-wrapper() {
-	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
-	yazi "$@" --cwd-file="$tmp"
-	IFS= read -r -d '' cwd < "$tmp"
-	[ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
-	rm -f -- "$tmp"
+yazi-wrapper() {
+  local tmp cwd
+  tmp=$(mktemp) || return
+  {
+    yazi "$@" --cwd-file="$tmp" || return
+    cwd=$(<"$tmp")
+    if [[ -n $cwd && $cwd != $PWD ]]; then builtin cd -- "$cwd"; fi
+  } always {
+    rm -f -- "$tmp"
+  }
 }
 
 # Run the picker in its own directory so previews resolve relative paths.
@@ -72,7 +76,14 @@ EOF
   echo
 
   case "$action" in
-    r|$'\n') eval "$cmd" ;;
+    r|$'\n')
+      case $cmd in
+        y) yazi-wrapper ;;
+        p) cproj ;;
+        fk) fkill ;;
+        fd|rg|btop|yazi|eza|bat|dust|duf|procs|xh|doggo|tokei|taskwarrior-tui|lazygit|zellij|ghostty|hyperfine|gping)
+          command "$cmd" ;;
+      esac ;;
     t)       tldr "$cmd" 2>/dev/null || echo "No tldr for $cmd" ;;
     *)       ;;  # quit/do nothing
   esac

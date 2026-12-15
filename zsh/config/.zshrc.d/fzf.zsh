@@ -27,15 +27,14 @@ autoload -Uz edit-command-line; zle -N edit-command-line
 bindkey -M viins '^X^E' edit-command-line
 bindkey -M vicmd '^X^E' edit-command-line
 
-# Left Option-P switches projects and restores the current line at the next prompt.
-_project_widget() {
-  if cproj; then
-    zle push-line
-    zle accept-line
-  else
-    zle redisplay
-  fi
-}
-zle -N _project_widget
-bindkey -M viins '^[p' _project_widget
+# Ctrl-Space can be reserved by macOS. Ctrl-X Ctrl-P also works in vi command mode.
+for _action _key in palette '^X^P' projects '^[p' search '^[f' root '^[g' \
+                    tasks '^[m' yazi '^[y' ports '^[o' snippets '^[s' worktree '^[w'; do
+  zle -N "shell-$_action" _shell_action
+  bindkey -M viins "$_key" "shell-$_action"
+done
+unset _action _key
+bindkey -M vicmd '^X^P' shell-palette
+bindkey -M viins '^[e' edit-command-line
+bindkey -M viins '^[.' insert-last-word
 bindkey -M viins '^ ' autosuggest-accept

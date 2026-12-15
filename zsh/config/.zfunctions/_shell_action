@@ -1,0 +1,21 @@
+# Dispatch by widget name. Keep the editable line intact on cancel and errors.
+local before=$PWD line=$BUFFER pos=$CURSOR map=$KEYMAP
+local action=${WIDGET#shell-}
+zle -I
+{
+  if [[ $action == palette ]]; then
+    palette
+  else
+    palette "$action"
+  fi
+} always {
+  if [[ $BUFFER == $line ]]; then CURSOR=$pos; fi
+  zle -K "$map"
+  if [[ $PWD != $before ]]; then
+    zle push-line
+    zle accept-line
+  else
+    zle reset-prompt
+    zle redisplay
+  fi
+}
