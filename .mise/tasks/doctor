@@ -25,7 +25,8 @@ for file in zsh/.zshenv zsh/config/{.zprofile,.zshrc,.zstyles,.p10k.zsh,.zshrc.d
     failed=1
   fi
 done
-for file in codex/AGENTS.md agents/skills/*/SKILL.md; do
+.mise/tasks/skills || failed=1
+for file in agents/AGENTS.md agents/CLAUDE.md agents/skills/*/SKILL.md; do
   if ! git ls-files --error-unmatch -- "$file" >/dev/null 2>&1; then
     print -u2 "Missing from a fresh clone: $file"
   fi

@@ -1,4 +1,4 @@
-# Global Codex workflow
+# Global agent workflow
 
 ## Workflow routing
 

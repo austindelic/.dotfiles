@@ -58,7 +58,7 @@ Outside Zsh, use `mise -C ~/.dotfiles run doctor` or another task name.
 | `dots update` | Preview upgrades to mise tools and declared, installed packages. |
 | `dots clean` | Preview pruning unused mise versions and Homebrew cleanup. |
 | `dots audit` | List unlisted formulae, multiple executable paths and stale skill entries. |
-| `dots skills` | Compare repo and user skills using GitHub CLI. |
+| `dots skills` | Check both sets of links. Add `--verify` to query Codex and Claude directly. |
 | `dots test` | Test file deployment and edit capture in a temporary home without installing tools. |
 | `dots bench` | Benchmark Zsh startup with hyperfine. |
 | `dots edit` | Open the repo in Zed. |
@@ -66,6 +66,25 @@ Outside Zsh, use `mise -C ~/.dotfiles run doctor` or another task name.
 Review the preview before adding `--apply` to `sync`, `backup`, `update` or
 `clean`. Cleanup can remove versions needed by projects mise hasn't seen.
 Package pruning stays manual. Run `dots update --help` for task options.
+
+## Shared agent setup
+
+Edit `agents/AGENTS.md` once for both apps. Codex links it directly and Claude
+imports it through `agents/CLAUDE.md`, alongside the existing home rules.
+
+Keep public skills in `agents/skills/<name>/`. Add one directory link per
+provider in `mise/conf.d/dotfiles.toml`, following the find-docs entries.
+Linking individual SKILL.md files prevents Codex from discovering them.
+Keep plugin-managed skills and app credentials outside this setup.
+
+For private skills use `agents/private/skills/<name>/` and declare the same
+pair of links under `[dotfiles]` in `mise/conf.d/agents.local.toml`. Both
+locations are ignored. Restore them separately from a private backup on a
+new Mac, including any personal home rules. Never commit them here.
+
+Run `dots sync`, then `dots sync --apply`. If a directory already exists,
+compare it and back it up before replacing it. Run `dots skills --verify`
+with both CLIs installed to check discovery without sending a prompt.
 
 ## Day to day
 

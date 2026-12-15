@@ -37,11 +37,16 @@
 "~/.config/yazi" = { source = "~/.dotfiles/yazi", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/zed" = { source = "~/.dotfiles/zed", mode = "symlink-each", exclude = [".DS_Store"] }
 
-# tns-* skills in ~/.agents/skills belong to the TNS plugin manager, not this repo.
-"~/.agents" = { source = "~/.dotfiles/agents", mode = "symlink-each", exclude = [".DS_Store"] }
-
-# Codex rewrites config.toml itself, so it stays a normal file in ~/.codex.
-"~/.codex" = { source = "~/.dotfiles/codex", mode = "symlink-each", exclude = [".DS_Store", ".gitignore", "config.toml"] }
+# Link whole skills. Codex skips individual SKILL.md symlinks.
+"~/.agents/.skill-lock.json" = { source = "~/.dotfiles/agents/.skill-lock.json", mode = "symlink" }
+"~/.codex/AGENTS.md" = { source = "~/.dotfiles/agents/AGENTS.md", mode = "symlink" }
+"~/.claude/CLAUDE.md" = { source = "~/.dotfiles/agents/CLAUDE.md", mode = "symlink" }
+"~/.agents/skills/avoid-ai-writing" = { source = "~/.dotfiles/agents/skills/avoid-ai-writing", mode = "symlink" }
+"~/.claude/skills/avoid-ai-writing" = { source = "~/.dotfiles/agents/skills/avoid-ai-writing", mode = "symlink" }
+"~/.agents/skills/find-docs" = { source = "~/.dotfiles/agents/skills/find-docs", mode = "symlink" }
+"~/.claude/skills/find-docs" = { source = "~/.dotfiles/agents/skills/find-docs", mode = "symlink" }
+"~/.agents/skills/find-skills" = { source = "~/.dotfiles/agents/skills/find-skills", mode = "symlink" }
+"~/.claude/skills/find-skills" = { source = "~/.dotfiles/agents/skills/find-skills", mode = "symlink" }
 
 # The profile folder name is specific to this Mac; change it on a new one.
 "~/Library/Application Support/zen/Profiles/3m7t1b65.Default (release)" = { source = "~/.dotfiles/zen", mode = "symlink-each", exclude = [".DS_Store"] }

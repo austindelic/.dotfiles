@@ -19,3 +19,6 @@ gh/hosts.yml
 *.local.toml
 *.tns-backup.*
 *.before-*
+
+# Personal skills, examples and local agent settings
+/agents/private/
