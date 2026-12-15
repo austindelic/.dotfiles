@@ -1,0 +1,46 @@
+#!/bin/zsh -ef
+#MISE description="Test deployment and app edit capture in a temporary home"
+set -o pipefail
+home=$(mktemp -d)
+trap 'rm -rf -- "$home"' EXIT
+repo=$home/.dotfiles
+mkdir "$repo"
+
+# Copy the working versions of tracked files, without .env, local state or Git.
+git ls-files -z | while IFS= read -r -d '' file; do
+  if [[ -e $file || -L $file ]]; then
+    printf '%s\0' "$file"
+  fi
+done | tar -cf - --null -T - | tar -xf - -C "$repo"
+cp "$repo/mise/.env.example" "$repo/mise/.env"
+# Exercise file deployment without provisioning real tools or credentials.
+print '[settings]\nexperimental = true' > "$repo/mise/config.toml"
+
+isolated() {
+  env -i HOME="$home" USER="$USER" PATH="/opt/homebrew/bin:/usr/bin:/bin" \
+    MISE_OFFLINE=1 "$@"
+}
+cd "$home"
+isolated env MISE_CONFIG_DIR="$repo/mise" mise dot apply >/dev/null
+isolated mise dot status --json | jq -e '.files | length > 0 and all(.state == "applied")' >/dev/null
+[[ -L .zshenv && -L .config/zsh/.zshrc.d/dots.zsh && -L .config/mise/.env ]]
+[[ -f .agents/skills/playwright-cli/SKILL.md && ! -e .codex/config.toml ]]
+for asset in "$repo"/{wallpapers/*/*,ghostty/icons/*.icns}; do
+  if head -c 100 "$asset" | grep -q '^version https://git-lfs'; then
+    print -u2 "Unresolved LFS pointer: $asset"
+    exit 1
+  fi
+done
+app=.config/karabiner/karabiner.json
+source_file=$repo/karabiner/karabiner.json
+[[ -f $app && ! -L $app ]]
+print '{}' > "$app"
+isolated /bin/zsh -fc 'source .config/zsh/.zshrc.d/dots.zsh; dots backup'
+if cmp -s "$app" "$source_file"; then
+  print -u2 "Backup preview modified its source"
+  exit 1
+fi
+isolated /bin/zsh -fc 'source .config/zsh/.zshrc.d/dots.zsh; dots backup --apply'
+cmp "$app" "$source_file"
+isolated mise dot apply
+print 'Isolated deployment and edit capture passed.'

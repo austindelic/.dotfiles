@@ -1,0 +1,3 @@
+#!/bin/zsh -ef
+#MISE description="Open the dotfiles repository in Zed"
+zed .

@@ -11,12 +11,13 @@ packages and installs the dev tools.
 
 ## New Mac
 
-Install Homebrew, then mise and the GitHub CLI. Sign in to GitHub, because one of
+Install Homebrew, then mise, Git LFS and the GitHub CLI. Sign in to GitHub, because one of
 the dev tools comes from a private repo:
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-/opt/homebrew/bin/brew install mise gh
+/opt/homebrew/bin/brew install mise gh git-lfs
+/opt/homebrew/bin/git-lfs install
 /opt/homebrew/bin/gh auth login
 ```
 
@@ -24,6 +25,7 @@ Clone the repo and add your API keys to `mise/.env`, which is not in git:
 
 ```bash
 git clone https://github.com/austindelic/.dotfiles.git ~/.dotfiles
+git -C ~/.dotfiles lfs pull
 cp ~/.dotfiles/mise/.env.example ~/.dotfiles/mise/.env
 ```
 
@@ -35,9 +37,35 @@ export PATH="/opt/homebrew/bin:$PATH"
 export MISE_CONFIG_DIR=~/.dotfiles/mise
 mise bootstrap --dry-run
 mise bootstrap
+unset MISE_CONFIG_DIR
+exec zsh -l
 ```
 
 `MISE_CONFIG_DIR` is only needed the first time, before the links exist.
+
+## Managing this Mac
+
+Run `dots` in Zsh from any directory to list the tasks. In an existing shell,
+load the function once with `source ~/.dotfiles/zsh/config/.zshrc.d/dots.zsh`.
+Outside Zsh, use `mise -C ~/.dotfiles run doctor` or another task name.
+
+| Command | What it does |
+| --- | --- |
+| `dots doctor` | Check bootstrap state, Git LFS files and Zsh syntax. Warn about untracked agent files. |
+| `dots status` | Show Git changes and deployed file drift. |
+| `dots sync` | Preview deploying repo files to this Mac. |
+| `dots backup` | Preview copying app edits back to the repo. |
+| `dots update` | Preview upgrades to mise tools and declared, installed packages. |
+| `dots clean` | Preview pruning unused mise versions and Homebrew cleanup. |
+| `dots audit` | List unlisted formulae, multiple executable paths and stale skill entries. |
+| `dots skills` | Compare repo and user skills using GitHub CLI. |
+| `dots test` | Test file deployment and edit capture in a temporary home without installing tools. |
+| `dots bench` | Benchmark Zsh startup with hyperfine. |
+| `dots edit` | Open the repo in Zed. |
+
+Review the preview before adding `--apply` to `sync`, `backup`, `update` or
+`clean`. Cleanup can remove versions needed by projects mise hasn't seen.
+Package pruning stays manual. Run `dots update --help` for task options.
 
 ## Day to day
 
@@ -51,14 +79,18 @@ mise bootstrap packages apply             # install any missing packages
 To manage a new app's config, move its folder to `~/.dotfiles/<app>`, add a line
 to `dotfiles.toml` and run `mise dot apply`.
 
-Some apps, such as Karabiner, can replace a link with a normal file when they
-save. `mise dot status` then shows "exists but is not a symlink". Copy the new
-version back here before linking it again, because `--force` discards it:
+Karabiner replaces files when saving, so mise deploys its JSON as a regular
+copy. After changing settings in the app, inspect both sides before syncing.
 
 ```bash
-cp ~/.config/karabiner/karabiner.json ~/.dotfiles/karabiner/
-mise dot apply --force ~/.config/karabiner
+mise dot diff ~/.config/karabiner/karabiner.json
+dots backup
+dots backup --apply
+git -C ~/.dotfiles diff -- karabiner/
 ```
+
+Backup captures changed copy-mode files only. It does not commit, push or
+archive the machine. Edits through symlinks already appear in Git.
 
 Run `mise bootstrap packages prune --dry-run` before any prune: it removes
 formulae that are not in `packages.toml`.

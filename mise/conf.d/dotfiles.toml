@@ -25,7 +25,8 @@
 "~/.config/ghostty" = { source = "~/.dotfiles/ghostty", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/gitlogue" = { source = "~/.dotfiles/gitlogue", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/glow" = { source = "~/.dotfiles/glow", mode = "symlink-each", exclude = [".DS_Store"] }
-"~/.config/karabiner" = { source = "~/.dotfiles/karabiner", mode = "symlink-each", exclude = [".DS_Store"] }
+# Karabiner replaces files on save. Capture edits with dots backup --apply.
+"~/.config/karabiner/karabiner.json" = { source = "~/.dotfiles/karabiner/karabiner.json", mode = "copy" }
 "~/.config/lazygit" = { source = "~/.dotfiles/lazygit", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/neovide" = { source = "~/.dotfiles/neovide", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/nvim" = { source = "~/.dotfiles/nvim", mode = "symlink-each", exclude = [".DS_Store"] }

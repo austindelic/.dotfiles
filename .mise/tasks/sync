@@ -1,0 +1,8 @@
+#!/bin/zsh -ef
+#MISE description="Preview dotfile links and copies, or apply them"
+#USAGE flag "--apply" help="Deploy the configured files"
+if [[ ${usage_apply:-false} == true ]]; then
+  mise dot apply
+else
+  mise dot apply --dry-run
+fi

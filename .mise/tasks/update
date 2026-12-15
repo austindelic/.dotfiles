@@ -1,0 +1,9 @@
+#!/bin/zsh -ef
+#MISE description="Preview mise tool and declared package upgrades"
+#USAGE flag "--apply" help="Upgrade tools and installed packages within configured constraints"
+flags=(--dry-run)
+if [[ ${usage_apply:-false} == true ]]; then
+  flags=()
+fi
+mise upgrade --no-prune "${flags[@]}"
+mise bootstrap packages upgrade "${flags[@]}"

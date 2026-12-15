@@ -1,0 +1,11 @@
+#!/bin/zsh -ef
+#MISE description="List local skills and check which ones are deployed"
+print 'Repository skills'
+gh skill list --dir agents/skills
+print '\nCodex user skills (including externally managed skills)'
+gh skill list --agent codex --scope user
+for skill in agents/skills/*/SKILL.md(N); do
+  if [[ ! $skill -ef $HOME/.${skill} ]]; then
+    print -u2 "Check deployment of $skill"
+  fi
+done
