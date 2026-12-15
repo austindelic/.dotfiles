@@ -19,7 +19,7 @@ for file in ${(f)missing}; do
   fi
 done
 
-for file in zsh/.zshenv zsh/config/{.zprofile,.zshrc,.zstyles,.p10k.zsh,.zshrc.d/*.zsh} .mise/tasks/*; do
+for file in zsh/.zshenv zsh/config/{.zprofile,.zshrc,.zstyles,.p10k.zsh,.zvm-init.zsh,.zfunctions/*,.zshrc.d/*.zsh} .mise/lib/*.zsh .mise/tasks/*; do
   if ! /bin/zsh -fn "$file"; then
     print -u2 "Syntax check failed: $file"
     failed=1

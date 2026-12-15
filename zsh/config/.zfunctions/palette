@@ -5,7 +5,7 @@ local item root selected
 choices=(
   'projects|Opt-P|Jump to a project under ~/Projects'
   'work||Jump to a directory under ~/work'
-  'files|Ctrl-T|Find a file and open it in Zed'
+  'files||Find a file and open it in Zed'
   'search|Opt-F|Search text with ripgrep and open the matching line'
   'tasks|Opt-M|Preview and run a mise task in this directory'
   'dev||Discover local development commands'
@@ -27,14 +27,20 @@ for item in claude codex; do
 done
 case $1 in
   -h|--help|help) print -l -- "${choices[@]}" | column -s '|' -t; return ;;
-  '') selected=$(print -l -- "${choices[@]}" | fzf --prompt='action> ' --delimiter='\|' \
+  '') (( $+commands[fzf] )) || { print -u2 'Missing fzf. Use palette help or palette ACTION.'; return 127; }
+      selected=$(print -l -- "${choices[@]}" | fzf --prompt='action> ' --delimiter='\|' \
         --with-nth=1,2 --preview='printf "%s\n" {3}' --preview-window=down,3,wrap) || return
       item=${selected%%|*} ;;
   *) item=$1 ;;
 esac
 case $item in
+  docker|claude|codex) (( $+commands[$item] )) || return 127 ;;
+  yazi) (( $+commands[yazi] )) || return 127 ;;
+  files) (( $+commands[fd] && $+commands[fzf] && $+commands[bat] && $+commands[zed] )) || return 127 ;;
+esac
+case $item in
   projects) project ;;
-  work) wproj ;;
+  work) project work ;;
   root) [[ -n $root ]] && builtin cd -- "$root" ;;
   files) IFS= read -r -d '' selected < <(fd -0 -t f | fzf --read0 --print0 --preview 'bat --color=always -n -- {}') && zed "$PWD/$selected" ;;
   tasks|dev|ports|search|snippets) dev "$item" ;;

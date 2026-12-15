@@ -13,10 +13,15 @@ jobs:
         with:
           lfs: true
           persist-credentials: false
-      - run: brew install mise
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: brew install mise fd fzf
       - run: |
           mise trust .mise.toml
           mise install --locked prek gitleaks gum fnox
           mise exec -- prek run --all-files
           mise exec -- gitleaks git --redact --no-banner
           mise run test
+          /bin/zsh -f .mise/lib/check-projects.zsh
+          /bin/zsh -f .mise/lib/check-helpers.zsh

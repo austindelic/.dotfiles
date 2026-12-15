@@ -1,7 +1,20 @@
 emulate -L zsh
 setopt pipefail
 local action=${1:-dev} selected name port pid identity current choice text item dir
-local -a rows
+local -a rows required
+case $action in
+  tasks) required=(mise jq fzf) ;;
+  search) required=(fzf rg bat zed) ;;
+  ports|freeport) required=(lsof) ;;
+  fkill) required=(fzf) ;;
+  serve) required=(python3) ;;
+  envdiff) required=(mise python3) ;;
+  json) required=(jq) ;;
+  snippets) [[ -n $2 ]] || required=(fzf) ;;
+esac
+for item in "$required[@]"; do
+  (( $+commands[$item] || $+functions[$item] )) || { print -u2 "Missing tool: $item"; return 127; }
+done
 (( $# )) && shift
 case $action in
   dev)
@@ -24,7 +37,7 @@ case $action in
     [[ -n $name && $name != -* ]] && mise run "$name" "$@" ;;
   search)
     # fzf shell-quotes {q}. Tab separators preserve colons in filenames.
-    local reload='rg --smart-case --line-number --no-heading --color never --field-match-separator "\t" -- {q} . || true'
+    local reload='test -n {q} && rg --smart-case --line-number --no-heading --color never --field-match-separator "\t" -- {q} . || true'
     selected=$(fzf </dev/null --disabled --query="$*" --delimiter='\t' --prompt='rg> ' \
       --bind="start:reload:$reload" --bind="change:reload:sleep 0.08; $reload" \
       --preview='bat --color=always -n --highlight-line {2} -- {1}' --preview-window='+{2}/2') || return
@@ -40,21 +53,33 @@ case $action in
     dev ports "$port" || return
     [[ $# == 2 && $2 == --apply ]] || { print 'Preview only. Add --apply to select a listener.'; return; }
     pid=$(lsof -nP -t -iTCP:"$port" -sTCP:LISTEN | sort -u | fzf --prompt='PID> ' --preview='ps -p {} -o pid,user,lstart,comm') || return
-    [[ $pid == <2-> ]] || return 1
+    dev confirm-process "$pid" TERM "$port" ;;
+  fkill)
+    [[ ${1:-TERM} == (TERM|KILL) ]] || return 2
+    selected=$(ps -axo pid,user,comm | fzf --header-lines=1 --height 40% --reverse) || return
+    read -r pid text <<< "$selected"
+    dev confirm-process "$pid" "${1:-TERM}" ;;
+  confirm-process)
+    pid=$1
+    local signal=$2
+    port=$3
+    [[ $pid == <2-> && $signal == (TERM|KILL) ]] || return 2
     identity=$(ps -p "$pid" -o uid=,lstart=,comm=) || return
     print -r -- "$pid $identity"
-    read -r "choice?Retype PID to send TERM on port $port: " || return
+    read -r "choice?Retype PID to send $signal${port:+ on port $port}: " || return
     [[ $choice == "$pid" && -n $identity ]] || return 1
-    lsof -nP -a -p "$pid" -iTCP:"$port" -sTCP:LISTEN >/dev/null || return 1
+    if [[ -n $port ]]; then
+      lsof -nP -a -p "$pid" -iTCP:"$port" -sTCP:LISTEN >/dev/null || return 1
+    fi
     current=$(ps -p "$pid" -o uid=,lstart=,comm=) || return
-    [[ $current == "$identity" ]] && kill -TERM "$pid" ;;
+    [[ $current == "$identity" ]] && kill -"$signal" "$pid" ;;
   logs)
     [[ $# -gt 0 ]] || { print -u2 'Usage: logs FILE... or logs --docker CONTAINER'; return 2; }
     if [[ $1 == --docker ]]; then docker logs --tail 100 --follow -- "$2"
     else tail -n 100 -F -- "$@"; fi ;;
   envdiff)
     # Child environments are compared by name only. Never persist values.
-    python3 - "$@" <<'PY'
+    MISE_AUTO_INSTALL=0 python3 - "$@" <<'PY'
 import json, os, subprocess, sys
 def names(directory):
     return set(json.loads(subprocess.check_output(['mise','exec','--','python3','-c',
@@ -94,7 +119,12 @@ on run argv
 end run
 APPLESCRIPT
     ;;
-  big) dir=${1:-.}; du -sh -- "$dir"/*(NDN) | sort -hr | sed -n '1,20p' ;;
+  big)
+    dir=${1:-.}
+    [[ -d $dir ]] || return 2
+    rows=("$dir"/*(ND))
+    (( $#rows )) || return 0
+    du -sh -- "$rows[@]" | sort -hr | sed -n '1,20p' ;;
   recent) print -rl -- ${1:-.}/*(NDom[1,20]) ;;
   copypath) item=${1:-$PWD}; print -rn -- "${item:a}" | pbcopy ;;
   json) jq . -- "$@" ;;

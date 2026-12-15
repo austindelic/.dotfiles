@@ -1,0 +1,75 @@
+"""Local workstation checks. Keep all PTY output private, including failures."""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+from time import sleep
+from bench import measure, READY
+
+config = Path('zsh/config').resolve()
+sessions = set()
+
+
+def check(fd, expect):
+    def send(line):
+        os.write(fd, (' ' + line + '\n').encode())
+
+    def verify(condition):
+        send(condition + ' && print PASS_$((6*7))')
+        expect(b'PASS_42')
+        expect(READY)
+
+    verify('(( $+commands[node] && $+commands[python3] && $+commands[clang] && $+functions[mise] )) && [[ -n $ATUIN_SESSION && ${_comps[dots]} == _dots ]]')
+    send('print -rn -- "$ATUIN_SESSION" > "$TEST_ROOT/session"')
+    expect(READY)
+    session = (root/'session').read_text()
+    assert session and session not in sessions
+    sessions.add(session)
+    keys = {'^I':'fzf-tab-complete', '^R':'atuin-search-viins', '^T':'fzf-file-widget',
+            '^Gb':'fzf-git-branches-widget', '^[c':'fzf-cd-widget', '^[.':'insert-last-word',
+            '^[[1;2D':'my-cd-back', '^X^P':'shell-palette', '^[p':'shell-projects'}
+    for key, widget in keys.items():
+        verify(f"[[ $(bindkey -M viins '{key}') == *{widget} ]]")
+    verify("[[ $(bindkey -M vicmd '^X^P') == *shell-palette ]]")
+    send('export FZF_DEFAULT_OPTS=--filter=nonexistent_action_42')
+    expect(READY)
+    send('print check_2\x1b[D\x18\x104')
+    expect(b'check_42')
+    expect(READY)
+    send('print expanded_$(printf %s gs\x18 )')
+    expect(b'expanded_gitstatus--short--branch')
+    expect(READY)
+    send('export FZF_DEFAULT_OPTS=--filter=sample')
+    expect(READY)
+    send('print kept\x1bp_buffer')
+    expect(b'kept_buffer')
+    expect(READY)
+    verify('[[ $DOTS_PROBE == yes && $PWD == "$PROJECTS_HOME/sample dir" ]]')
+    send('cd ~')
+    expect(READY)
+    verify('[[ -z $DOTS_PROBE ]]')
+    send(r'unset FZF_DEFAULT_OPTS; zed() { [[ $1 == "$PROJECTS_HOME/sample dir/./a :\$b:2" ]] && print MATCH_$((6*7)) }; cd "$PROJECTS_HOME/sample dir"')
+    expect(READY)
+    send('dev search needle')
+    expect(b'first line')
+    sleep(.8)
+    os.write(fd, b'\r')
+    expect(b'MATCH_42')
+    expect(READY)
+    sleep(.4)
+    send('exit')
+
+
+for flags in ('-c', '-lc'):
+    subprocess.run(['/bin/zsh', flags, '[[ -n $ZDOTDIR && ! -o interactive && ! -o zle ]]'], check=True)
+with tempfile.TemporaryDirectory() as temp:
+    root = Path(temp).resolve()
+    project = root/'Projects/sample dir'
+    project.mkdir(parents=True)
+    (project/'.mise.toml').write_text('[env]\nDOTS_PROBE = "yes"\n')
+    (project/'a :$b').write_text('first line\nneedle\n')
+    os.environ.update(PROJECTS_HOME=str(project.parent), TEST_ROOT=str(root),
+                      MISE_TRUSTED_CONFIG_PATHS=str(root), MISE_AUTO_INSTALL='0')
+    for flags in ('-il', '-i'):
+        measure(config, root/'cache', flags=flags, check=check)
+        print(flags, 'passed')

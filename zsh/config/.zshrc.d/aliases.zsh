@@ -31,11 +31,7 @@ cproj() { _pick_directory "$HOME/Projects" project "$*" --max-depth 1; }
 wproj() { _pick_directory "$HOME/work" work "$*" --max-depth 1; }
 cdf()   { _pick_directory "$PWD" directory "$*"; }
 
-function fkill {   # fkill, or fkill KILL to force
-  local pid
-  pid=$(ps -axo pid,user,command | fzf --header-lines=1 --height 40% --reverse | awk '{print $1}') || return
-  [[ -n $pid ]] && kill -"${1:-TERM}" "$pid"
-}
+fkill() { dev fkill "$@"; }
 
 function mkcd { mkdir -p -- "$1" && builtin cd -- "$1" }
 
@@ -60,7 +56,7 @@ taskwarrior-tui | td – task manager TUI
 lazygit    | lg – git TUI
 zellij     | zj – terminal multiplexer
 y          | y – yazi wrapper (file manager + cd)
-p          | p – project switcher (cproj)
+p          | p – project switcher
 fk         | fk – pick a process and kill
 ghostty    | ghostty – launch Ghostty terminal
 hyperfine  | bench - modern benchmarking tool
@@ -79,9 +75,10 @@ EOF
     r|$'\n')
       case $cmd in
         y) yazi-wrapper ;;
-        p) cproj ;;
+        p) project ;;
         fk) fkill ;;
         fd|rg|btop|yazi|eza|bat|dust|duf|procs|xh|doggo|tokei|taskwarrior-tui|lazygit|zellij|ghostty|hyperfine|gping)
+          (( $+commands[$cmd] )) || { print -u2 "Missing tool: $cmd"; return 127; }
           command "$cmd" ;;
       esac ;;
     t)       tldr "$cmd" 2>/dev/null || echo "No tldr for $cmd" ;;

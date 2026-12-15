@@ -3,13 +3,23 @@ local root=${PROJECTS_HOME:-$HOME/Projects} work=${WORK_HOME:-$HOME/work}
 local mode=$1 dest name entry dir scope
 local -x PROJECT_INFO=${ZDOTDIR:-$HOME/.dotfiles/zsh/config}/../lib/projects.py
 case $mode in
+  help|-h|--help|new|clone|summary|history|refresh|archive) ;;
+  branch|worktree) [[ $2 == new ]] || (( $+commands[fzf] )) || { print -u2 'Missing fzf'; return 127; } ;;
+  recent|dirty|outdated) (( $+commands[fzf] )) || { print -u2 'Missing fzf'; return 127; } ;;
+  *) (( $+commands[fd] && $+commands[fzf] )) || { print -u2 'Project picker needs fd and fzf'; return 127; } ;;
+esac
+case $mode in
   help|-h|--help)
     print 'project [query] | work [query] | recent | dirty | outdated | archive | refresh
 project new NAME | clone URL [NAME] | branch [new NAME] | worktree [new BRANCH [PATH]]
-project summary | history [directory|workspace|session|global]'
+project summary [--cached] | history [directory|workspace|session|global]'
     return ;;
   branch)
-    if [[ $2 == new && $# == 3 ]]; then git switch -c "$3"; return; fi
+    if [[ $2 == new ]]; then
+      (( $# == 3 )) && git check-ref-format --branch "$3" >/dev/null || return 2
+      git switch -c "$3"
+      return
+    fi
     name=$(git for-each-ref --format='%(refname:short)' refs/heads |
       fzf --prompt='branch> ' --preview='git log -6 --oneline --decorate refs/heads/{} --') || return
     git switch -- "$name"
@@ -51,7 +61,7 @@ project summary | history [directory|workspace|session|global]'
     atuin search -i --filter-mode "$scope"
     return ;;
   summary)
-    python3 "$PROJECT_INFO" summary "$PWD"
+    MISE_AUTO_INSTALL=0 python3 "$PROJECT_INFO" summary "$PWD" "$2"
     return ;;
   refresh|archive) python3 "$PROJECT_INFO" "$mode" "$root" "$work"; return ;;
   recent|dirty|outdated)

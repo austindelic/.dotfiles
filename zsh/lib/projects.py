@@ -42,19 +42,27 @@ def inspect(directory):
 def show(directory, row):
     print(directory.name, ' '.join(v for k,v in manifests.items() if (directory/k).exists()))
     if row:
-        print(row['branch'], '·', row['changes'], 'changes ·', row['behind'], 'behind upstream')
+        if row['changes'] is not None:
+            print(row['branch'], '·', row['changes'], 'changes ·', row['behind'], 'behind upstream')
         print('Last commit or directory update', date.fromtimestamp(row['updated']))
         print('Snapshot', date.fromtimestamp(row['checked']))
         print(*row['trees'][:6], sep='\n')
     else:
         print('Run project refresh for Git snapshots.')
+    port = ''
     tasks = {p.name for p in (directory/'.mise/tasks').glob('*') if p.is_file()}
     for name in ('mise.toml', '.mise.toml'):
         try:
             with (directory/name).open('rb') as stream:
-                tasks.update(tomllib.load(stream).get('tasks', {}))
+                config = tomllib.load(stream)
+                tasks.update(config.get('tasks', {}))
+                env = config.get('env', {})
+                if isinstance(env, dict):
+                    port = str(env.get('PORT', port))
         except (OSError, ValueError):
             pass
+    if port.isdecimal() and len(port) <= 5 and 0 < int(port) < 65536:
+        print('Declared PORT', port)
     if tasks:
         print('Tasks', ', '.join(sorted(tasks)[:20]))
     readme = directory/'README.md'
@@ -63,8 +71,8 @@ def show(directory, row):
             print(stream.read(750))
 
 
-def summary(directory):
-    show(directory, inspect(directory))
+def summary(directory, cached):
+    show(directory, data.get(str(directory)) if cached else inspect(directory))
     if (directory/'package.json').exists() and not (directory/'node_modules').exists():
         print('No node_modules directory. Check the package manager before installing.')
     for filename, tool in [('.nvmrc','node'), ('.node-version','node'), ('.python-version','python3')]:
@@ -78,7 +86,7 @@ def summary(directory):
                 if actual[-1].lstrip('v').split('.')[:len(parts)] != parts:
                     print('Possible runtime mismatch')
     port = os.getenv('PORT', '')
-    if port.isdecimal() and 0 < int(port) < 65536:
+    if port.isdecimal() and len(port) <= 5 and 0 < int(port) < 65536:
         listener = run(directory, 'lsof', '-nP', '-iTCP:'+port, '-sTCP:LISTEN')
         print('PORT', port, 'already in use' if listener else 'no visible listener')
     if os.getenv('ZSH_WARN_PRODUCTION') == '1' and any(
@@ -86,9 +94,13 @@ def summary(directory):
         print('Advisory: an environment variable indicates production. Verify the actual target.')
 
 
+try:
+    data = json.loads(cache.read_text())
+except (OSError, ValueError):
+    data = {}
 if mode == 'summary':
     path = Path(args[0])
-    summary(Path(run(path, 'git', 'rev-parse', '--show-toplevel') or path))
+    summary(Path(run(path, 'git', 'rev-parse', '--show-toplevel') or path), '--cached' in args[1:])
     sys.exit()
 
 if mode == 'refresh':
@@ -105,10 +117,6 @@ if mode == 'refresh':
     print('Indexed', len(data), 'directories')
     sys.exit()
 
-try:
-    data = json.loads(cache.read_text())
-except (OSError, ValueError):
-    data = {}
 if mode == 'preview':
     path = Path(args[0]).resolve()
     show(path, data.get(str(path)))

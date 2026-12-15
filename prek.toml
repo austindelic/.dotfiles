@@ -23,4 +23,4 @@ id = "zsh"
 name = "Parse Zsh configuration and tasks"
 entry = "zsh -fc 'for file; do zsh -fn \"$file\" || exit 1; done' --"
 language = "system"
-files = '^(\.mise/tasks/|zsh/.*(\.zsh|\.zshrc|\.zshenv|\.zprofile|\.zstyles)$)'
+files = '^(\.mise/tasks/|\.mise/lib/.*\.zsh$|zsh/config/\.zfunctions/|zsh/.*(\.zsh|\.zshrc|\.zshenv|\.zprofile|\.zstyles)$)'
