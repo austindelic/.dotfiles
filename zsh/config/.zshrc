@@ -33,17 +33,39 @@ if (( $+functions[run-compinit] )); then
   # Keep the security audit and registration synchronous. On first use
   # bypass ez-compinit's touch, which would publish an empty cache before
   # the stock writer can rename its finished snapshot into place.
-  if [[ ! -s $ZSH_COMPDUMP ]]; then
-    compdump() {
-      unfunction compdump
-      autoload -RUz compdump
-      ( compdump ) </dev/null >/dev/null 2>&1 &!
-    }
-    [[ -d $ZSH_COMPDUMP:h ]] || mkdir -p -m 700 "$ZSH_COMPDUMP:h"
-    compinit -i -d "$ZSH_COMPDUMP"
-  elif [[ $ZDOTDIR/.zsh_plugins.txt -nt $ZSH_COMPDUMP || $ZDOTDIR/.zstyles -nt $ZSH_COMPDUMP ||
+  if [[ ! -s $ZSH_COMPDUMP || $ZDOTDIR/.zsh_plugins.txt -nt $ZSH_COMPDUMP ||
+        $ZDOTDIR/.zstyles -nt $ZSH_COMPDUMP ||
         $HOME/.local/share/dots/sheldon/init.zsh -nt $ZSH_COMPDUMP ]]; then
-    run-compinit -f
+    [[ -d $ZSH_COMPDUMP:h ]] || mkdir -p -m 700 "$ZSH_COMPDUMP:h"
+    [[ ! -e $ZSH_COMPDUMP.zwc ]] || rm -f -- "$ZSH_COMPDUMP.zwc"
+    () {
+      local index=$HOME/.local/share/dots/sheldon/comp-$ZSH_VERSION REPLY tmp
+      [[ $_plugin_loader == sheldon && -s $index && -s $index.inputs &&
+         $index -nt $index:h/init.zsh && $index -nt $ZDOTDIR/.zstyles ]] || return 1
+      _dots_completion_inputs && [[ $REPLY == "$(<$index.inputs)" ]] || return 1
+      tmp=$(mktemp "$ZSH_COMPDUMP.XXXXXX") || return 1
+      # Run the normal permission and file-count checks before publication.
+      if ! print -r -- "$(<$index)" >| "$tmp"; then
+        rm -f -- "$tmp"
+        return 1
+      fi
+      if ! compinit -i -d "$tmp"; then
+        rm -f -- "$tmp"
+        return 1
+      fi
+      _comp_dumpfile=$ZSH_COMPDUMP
+      mv -f -- "$tmp" "$ZSH_COMPDUMP" || rm -f -- "$tmp"
+      return 0
+    } || {
+      # A config change can leave the file count unchanged. Force a rescan.
+      [[ ! -e $ZSH_COMPDUMP ]] || rm -f -- "$ZSH_COMPDUMP"
+      compdump() {
+        unfunction compdump
+        autoload -RUz compdump
+        ( compdump ) </dev/null >/dev/null 2>&1 &!
+      }
+      compinit -i -d "$ZSH_COMPDUMP"
+    }
   else
     run-compinit
   fi

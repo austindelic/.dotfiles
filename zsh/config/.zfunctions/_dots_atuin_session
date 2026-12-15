@@ -1,0 +1,17 @@
+# Match Atuin's 32-hex UUIDv7 session format, using the OS random source.
+emulate -L zsh
+unsetopt multibyte
+zmodload zsh/system && zmodload zsh/datetime || return 1
+local random hex byte i session
+sysread -s 10 random < /dev/urandom || return 1
+(( $#random == 10 )) || return 1
+for i in {1..10}; do
+  printf -v byte '%02x' "'${random[i]}" || return 1
+  hex+=$byte
+done
+# RFC 9562 section 5.7. Set the version nibble and the two variant bits.
+local -i milliseconds=$(( EPOCHREALTIME * 1000 ))
+printf -v session '%012x7%s%x%s' "$milliseconds" "$hex[2,4]" \
+  $(( 8 | (16#$hex[5] & 3) )) "$hex[6,20]" || return 1
+[[ $#session == 32 ]] || return 1
+export ATUIN_SESSION=$session ATUIN_SHLVL=$SHLVL

@@ -1,5 +1,6 @@
 """Local workstation checks. Keep all PTY output private, including failures."""
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -29,7 +30,8 @@ def check(fd, expect):
     send('print -rn -- "$ATUIN_SESSION" > "$TEST_ROOT/session"')
     expect(READY)
     session = (root/'session').read_text()
-    assert session and session not in sessions
+    assert re.fullmatch('[a-f0-9]{12}7[a-f0-9]{3}[89ab][a-f0-9]{15}', session)
+    assert session not in sessions
     sessions.add(session)
     keys = {'^I':'fzf-tab-complete', '^R':'atuin-search-viins', '^T':'fzf-file-widget',
             '^Gb':'fzf-git-branches-widget', '^[c':'fzf-cd-widget', '^[.':'insert-last-word',
@@ -37,6 +39,19 @@ def check(fd, expect):
     for key, widget in keys.items():
         verify(f"[[ $(bindkey -M viins '{key}') == *{widget} ]]")
     verify("[[ $(bindkey -M vicmd '^X^P') == *shell-palette ]]")
+    # Test the live editor after redraw, with a local scratch history stack.
+    send('fc -p; print -s -- "print dots_fixture_completion"; '
+         '_inspect() { print -r -- "${#region_highlight} ${#POSTDISPLAY}" > "$TEST_ROOT/editor"; '
+         'BUFFER=""; zle accept-line }; zle -N _inspect; bindkey "^XQ" _inspect')
+    expect(READY)
+    os.write(fd, b'print dots_fixture')
+    expect(b'completion')
+    os.write(fd, b'\x18Q')
+    expect(READY)
+    colors, suggestion = map(int, (root/'editor').read_text().split())
+    assert colors and suggestion, 'Expected highlighting and a visible autosuggestion'
+    send('fc -P')
+    expect(READY)
     send('export FZF_DEFAULT_OPTS=--filter=nonexistent_action_42')
     expect(READY)
     send('print check_2\x1b[D\x18\x104')

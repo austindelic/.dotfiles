@@ -38,6 +38,12 @@ HISTFILE="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/history"
 HISTSIZE=120000
 SAVEHIST=100000
 setopt HIST_IGNORE_SPACE HIST_REDUCE_BLANKS HIST_FCNTL_LOCK
+# Atuin retains an existing session for this shell level. Let its own
+# initializer handle missing entropy, other installations or other versions.
+if [[ ${commands[atuin]:A} == /opt/homebrew/Cellar/atuin/18.*/bin/atuin &&
+      ( -z $ATUIN_SESSION || $ATUIN_SHLVL != $SHLVL ) ]]; then
+  _dots_atuin_session || :
+fi
 _load_shell_init atuin
 unfunction _load_shell_init
 # Search in-memory history first to avoid launching Atuin for every keystroke.

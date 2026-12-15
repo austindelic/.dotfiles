@@ -1,6 +1,15 @@
 shell = "zsh"
 
 [templates]
+highlight = '''
+fpath=("{{ dir }}" $fpath)
+if [[ ${ZSH_HIGHLIGHT_MODE:-upstream} == hooks && -s $HOME/.local/share/dots/sheldon/highlight.zsh &&
+      $HOME/.local/share/dots/sheldon/highlight.zsh -nt "{{ dir }}/fast-syntax-highlighting.plugin.zsh" ]]; then
+  ZERO="{{ dir }}/fast-syntax-highlighting.plugin.zsh" source "$HOME/.local/share/dots/sheldon/highlight.zsh"
+else
+  source "{{ dir }}/fast-syntax-highlighting.plugin.zsh"
+fi
+'''
 completions = 'fpath+=("{{ dir }}/src")'
 utils = '''
 _zutils="{{ dir }}"
@@ -84,8 +93,7 @@ apply = ["extract"]
 [plugins.highlight]
 github = "zdharma-continuum/fast-syntax-highlighting"
 rev = "4672ad5dd9ad68a7effc1476d65afb7c584ce2b3"
-use = ["fast-syntax-highlighting.plugin.zsh"]
-apply = ["fpath", "source"]
+apply = ["highlight"]
 
 [plugins.suggestions]
 github = "zsh-users/zsh-autosuggestions"

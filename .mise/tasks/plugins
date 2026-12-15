@@ -23,4 +23,34 @@ mise exec sheldon@0.8.6 -- sheldon --config-file "$manifest" --data-dir "$data" 
 grep -q 'powerlevel10k.zsh-theme' "$tmp"
 print 'return 0' >> "$tmp"
 /bin/zsh -fn "$tmp"
+
+# Precompute only registration data. No user history, mise activation or credentials.
+stage=$(mktemp -d "$data/index.XXXXXX")
+trap 'rm -f -- "$tmp"; rm -rf -- "$stage"' EXIT
+# Use native editor hooks with the pinned highlighter. Keep its upstream
+# checkout and license intact, and stop on a changed setup call.
+fsh=$data/repos/github.com/zdharma-continuum/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
+code=$(<"$fsh")
+call='_zsh_highlight_bind_widgets || {'
+[[ $code == *"$call"* ]] || { print -u2 'Review the highlighter bindings for this revision'; exit 1; }
+hooks=$(cat <<'ZSH'
+autoload -Uz add-zle-hook-widget
+_dots_highlight_finish() { local -h WIDGET=zle-line-finish; _zsh_highlight; }
+_dots_highlight_search() { local -h WIDGET=zle-isearch-update; _zsh_highlight; }
+add-zle-hook-widget line-pre-redraw _zsh_highlight &&
+  add-zle-hook-widget line-finish _dots_highlight_finish &&
+  add-zle-hook-widget isearch-update _dots_highlight_search || {
+ZSH
+)
+print -r -- "${code/"$call"/$hooks}" > "$stage/highlight.zsh"
+/bin/zsh -fn "$stage/highlight.zsh"
+mv -f "$stage/highlight.zsh" "$data/highlight.zsh"
+
+index=$data/comp-$ZSH_VERSION
+/usr/bin/env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" TERM=xterm-256color \
+  PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin XDG_CACHE_HOME="$stage/cache" XDG_DATA_HOME="$stage/data" \
+  ZDOTDIR="$PWD/zsh/config" /bin/zsh -dfi .mise/lib/zsh-index.zsh "$tmp" "$stage/dump"
+/bin/zsh -fn "$stage/dump"
 mv -f "$tmp" "$data/init.zsh"
+mv -f "$stage/dump.inputs" "$index.inputs"
+mv -f "$stage/dump" "$index"
