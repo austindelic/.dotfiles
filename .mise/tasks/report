@@ -1,0 +1,26 @@
+#!/bin/zsh -ef
+#MISE description="Show machine health and maintenance findings"
+#USAGE flag "--apply" help="Save the latest report under ~/.local/state/dots"
+report() {
+  local failed=0
+  date '+Dotfiles health · %Y-%m-%d %H:%M %Z'
+  .mise/tasks/doctor || failed=1
+  git status --short --branch || failed=1
+  .mise/tasks/audit || failed=1
+  df -h "$HOME" || failed=1
+  return $failed
+}
+if [[ ${usage_apply:-false} != true ]]; then
+  report
+else
+  umask 077
+  dir=$HOME/.local/state/dots
+  mkdir -p "$dir"
+  tmp=$(mktemp "$dir/report.XXXXXX")
+  trap 'rm -f -- "$tmp"' EXIT
+  result=0
+  report >"$tmp" 2>&1 || result=$?
+  mv "$tmp" "$dir/latest.txt"
+  print "$dir/latest.txt"
+  exit $result
+fi

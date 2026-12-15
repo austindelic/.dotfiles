@@ -1,0 +1,4 @@
+#!/bin/zsh -ef
+#MISE description="Preview upgrades (alias for update)"
+#USAGE flag "--apply" help="Apply the same upgrades as update --apply"
+exec .mise/tasks/update

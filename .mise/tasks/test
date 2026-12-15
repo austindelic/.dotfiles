@@ -48,5 +48,13 @@ if cmp -s "$app" "$source_file"; then
 fi
 isolated /bin/zsh -fc 'source .config/zsh/.zshrc.d/dots.zsh; dots backup --apply'
 cmp "$app" "$source_file"
+print '{"changed": true}' > "$app"
+isolated /bin/zsh -fc 'source .config/zsh/.zshrc.d/dots.zsh; dots restore'
+grep -q changed "$app"
+isolated /bin/zsh -fc 'source .config/zsh/.zshrc.d/dots.zsh; dots restore --apply'
+cmp "$app" "$source_file"
+grep -q changed .local/state/dots/karabiner.*
+[[ .config/git/config -ef "$repo/git/config" ]]
+isolated /bin/zsh -fc 'source .config/zsh/.zshrc.d/dots.zsh; dots' | grep -q restore
 isolated mise dot apply
 print 'Isolated deployment and edit capture passed.'

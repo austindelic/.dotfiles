@@ -5,6 +5,9 @@ permissions:
 jobs:
   validate:
     runs-on: macos-15
+    env:
+      MISE_OVERRIDE_CONFIG_FILENAMES: .mise.toml
+      MISE_AUTO_INSTALL: "0"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -13,7 +16,7 @@ jobs:
       - run: brew install mise
       - run: |
           mise trust .mise.toml
-          mise install --locked
+          mise install --locked prek gitleaks gum fnox
           mise exec -- prek run --all-files
           mise exec -- gitleaks git --redact --no-banner
           mise run test
