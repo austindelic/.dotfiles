@@ -11,6 +11,7 @@ for tool in ffmpeg python3 node clang cmake docker gh; do
 done
 print '\nSkills recorded without a local SKILL.md'
 for lock in agents/.skill-lock.json skills-lock.json; do
+  [[ -f $lock ]] || continue
   names=$(jq -r '.skills | keys[]' "$lock")
   for name in ${(f)names}; do
     if [[ ! -f agents/skills/$name/SKILL.md ]]; then

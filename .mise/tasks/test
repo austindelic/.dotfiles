@@ -14,6 +14,7 @@ git ls-files -z | while IFS= read -r -d '' file; do
 done | tar -cf - --null -T - | tar -xf - -C "$repo"
 cp "$repo/mise/.env.example" "$repo/mise/.env"
 # Exercise file deployment without provisioning real tools or credentials.
+rm -f "$repo/.mise.toml" "$repo/mise.lock" "$repo/mise/mise.lock"
 print '[settings]\nexperimental = true' > "$repo/mise/config.toml"
 
 isolated() {
@@ -21,7 +22,7 @@ isolated() {
     MISE_OFFLINE=1 "$@"
 }
 cd "$home"
-isolated env MISE_CONFIG_DIR="$repo/mise" mise dot apply >/dev/null
+isolated env MISE_CONFIG_DIR="$repo/mise" mise -q dot apply >/dev/null
 isolated mise dot status --json | jq -e '.files | length > 0 and all(.state == "applied")' >/dev/null
 [[ -L .zshenv && -L .config/zsh/.zshrc.d/dots.zsh && -L .config/mise/.env ]]
 [[ -f .agents/skills/find-docs/SKILL.md && ! -e .codex/config.toml ]]

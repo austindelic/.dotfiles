@@ -1,0 +1,19 @@
+name: Validate dotfiles
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - run: brew install mise
+      - run: |
+          mise trust .mise.toml
+          mise install --locked
+          mise exec -- prek run --all-files
+          mise exec -- gitleaks git --redact --no-banner
+          mise run test

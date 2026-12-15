@@ -1,0 +1,26 @@
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "check-toml" },
+  { id = "check-yaml" },
+  { id = "check-merge-conflict" },
+  { id = "check-symlinks" },
+  { id = "detect-private-key" },
+]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "gitleaks"
+name = "Check staged changes for secrets"
+entry = "env MISE_AUTO_INSTALL=0 mise exec -- gitleaks git --staged --redact --no-banner"
+language = "system"
+pass_filenames = false
+
+[[repos.hooks]]
+id = "zsh"
+name = "Parse Zsh configuration and tasks"
+entry = "zsh -fc 'for file; do zsh -fn \"$file\" || exit 1; done' --"
+language = "system"
+files = '^(\.mise/tasks/|zsh/.*(\.zsh|\.zshrc|\.zshenv|\.zprofile|\.zstyles)$)'

@@ -1,0 +1,5 @@
+# Identity and signing stay in ~/.gitconfig, which takes precedence.
+[pull]
+    rebase = true
+[rebase]
+    autoStash = true

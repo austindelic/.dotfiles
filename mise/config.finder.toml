@@ -1,0 +1,6 @@
+[bootstrap.settings.macos.defaults.NSGlobalDomain]
+AppleShowAllExtensions = true
+
+[bootstrap.settings.macos.defaults."com.apple.finder"]
+ShowPathbar = true
+ShowStatusBar = true

@@ -43,3 +43,4 @@ unset _rc
 eval "$('/opt/homebrew/bin/brew' shellenv)"
 eval "$('/opt/homebrew/bin/mise' activate zsh)"
 # <<< TNS managed setup <<<
+(( $+functions[compdef] )) && compdef _dots dots

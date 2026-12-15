@@ -1,0 +1,3 @@
+[tools]
+ffmpeg = "8.1.2"
+"github:thenextsomething-folder/tns-creative-runtime" = { version = "latest", auto_update = "6h", minimum_release_age = "0s" }

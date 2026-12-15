@@ -1,0 +1,4 @@
+[tools]
+"github:YosysHQ/oss-cad-suite-build" = "2026-11-26"
+"github:veryl-lang/veryl" = "0.22.1"
+"gitlab:surfer-project/surfer" = "0.7.0"

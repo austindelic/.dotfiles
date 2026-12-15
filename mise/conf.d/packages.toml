@@ -62,7 +62,7 @@
 "brew:fastfetch" = "latest"
 "brew:fd" = "latest"
 "brew:ferron" = "latest"
-"brew:ffmpeg" = "latest"
+# vhs brings in standard ffmpeg. Keep ffmpeg-full for extra codecs.
 "brew:ffmpeg-full" = "latest"
 "brew:ffsend" = "latest"
 "brew:fx" = "latest"
