@@ -58,6 +58,11 @@ def measure(config, probe, warmup=False, *, flags="-il", check=None):
             return check(fd, expect)
         if warmup:
             expect(READY)
+            # Wait outside the timed region. A new shell can accept commands
+            # before compdump has atomically published its first snapshot.
+            os.write(fd, b' if [[ -n $_comp_dumpfile ]]; then until [[ -s $_comp_dumpfile ]]; do sleep .05; done; fi; print warm_$((6*7))\n')
+            expect(b'warm_42')
+            expect(READY)
             sleep(.4)  # allow P10k's idle cache writer to finish
             os.write(fd, b' exit\n')
             return
@@ -77,8 +82,19 @@ def measure(config, probe, warmup=False, *, flags="-il", check=None):
         os.write(fd, b'\n')
         expect(READY)
         change = timed(b' builtin cd /tmp\n')
+        # Use distinct letters to avoid matching a previous edit. Record
+        # response across a line, including work left over from earlier edits.
+        os.write(fd, b' : ')
+        sleep(.08)
+        keys = []
+        for key in b'QWXYZUVTKL':
+            char = bytes([key])
+            keys.append(timed(char, char))
+            sleep(.035)
+        submit = timed(b'\n')
         os.write(fd, b' exit\n')
-        return [v * 1000 for v in (prompt, first, typing, command, tab, change)]
+        return [v * 1000 for v in (prompt, first, typing, command, tab, change,
+                                    statistics.median(keys), submit)]
     finally:
         os.close(fd)
         os.waitpid(pid, 0)
@@ -106,7 +122,7 @@ def main():
     print(f"One-minute load average {load:.1f} to {os.getloadavg()[0]:.1f} on {os.cpu_count()} logical CPUs")
     print(f'{count} {mode} runs per config, milliseconds (median / p95)')
     print('metric'.ljust(16), *(k.rjust(17) for k in configs))
-    for index, label in enumerate(('prompt paint', 'first command', 'key echo', 'command', 'first Tab', 'cd')):
+    for index, label in enumerate(('prompt paint', 'first command', 'key echo', 'command', 'first Tab', 'cd', 'typing median', 'submit')):
         row = []
         for samples in results.values():
             values = sorted(sample[index] for sample in samples)

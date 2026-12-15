@@ -8,6 +8,7 @@ from bench import measure, READY
 
 config = Path('zsh/config').resolve()
 sessions = set()
+completion_counts = set()
 
 
 def check(fd, expect):
@@ -20,6 +21,11 @@ def check(fd, expect):
         expect(READY)
 
     verify('(( $+commands[node] && $+commands[python3] && $+commands[clang] && $+functions[mise] )) && [[ -n $ATUIN_SESSION && ${_comps[dots]} == _dots ]]')
+    verify('[[ ${_comps[git]} == _git && -n ${_comps[cd]} ]]')
+    send('print ${#_comps} > "$TEST_ROOT/count"')
+    expect(READY)
+    completion_counts.add(int((root/'count').read_text()))
+    assert len(completion_counts) == 1, 'Cold and warm completion tables differ'
     send('print -rn -- "$ATUIN_SESSION" > "$TEST_ROOT/session"')
     expect(READY)
     session = (root/'session').read_text()
@@ -56,6 +62,7 @@ def check(fd, expect):
     os.write(fd, b'\r')
     expect(b'MATCH_42')
     expect(READY)
+    verify('[[ -s $ZSH_COMPDUMP ]]')
     sleep(.4)
     send('exit')
 
