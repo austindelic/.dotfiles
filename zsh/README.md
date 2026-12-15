@@ -1,0 +1,201 @@
+# Zsh on this Mac
+
+Start a fresh shell with `exec zsh -l`. Run `palette` or press **Ctrl-X Ctrl-P**.
+Type part of an action name, read the preview and press Enter. Escape cancels.
+`palette help` lists actions in the current directory. The list includes
+Git actions in a repository, plus Docker, Yazi, tldr, Claude and Codex when
+installed. Selecting an AI action runs the CLI. `dots menu` opens the Gum
+menu of checks and previews.
+
+## Keys
+
+Use left Option as Alt in Ghostty. The palette works in vi insert and
+command modes. Other Option shortcuts below use insert mode.
+
+| Keys | Action |
+| --- | --- |
+| Ctrl-X Ctrl-P | Palette |
+| Option-P / Option-F | Jump to a project / search text and open a match in Zed |
+| Option-G / Option-W | Repository root / worktree picker |
+| Option-M / Option-O | Run a selected mise task / show TCP listeners |
+| Option-Y / Option-C | Change directory through Yazi / fzf |
+| Option-E or Ctrl-X Ctrl-E | Edit the current command in Zed |
+| Option-S / Ctrl-X Space | Insert a snippet / expand the abbreviation before the cursor |
+| Ctrl-G then b, f or h | Git branches, files or commits |
+| Ctrl-R / Ctrl-T / Tab | Atuin history / insert a file / fzf completion |
+| Option-. / Ctrl-Space | Last argument / accept suggestion if the OS passes the key |
+| Shift-Left / Shift-Right / Shift-Up | Previous, next or parent directory |
+
+macOS can intercept Ctrl-Space for input sources. Ctrl-P and Ctrl-F retain
+vi editing behavior. The palette uses a chord to avoid those conflicts.
+A directory jump preserves the pending command line and runs normal directory
+hooks. Search uses tab-separated matches and supports spaces, quotes and
+colons. Avoid tabs and newlines in search filenames.
+
+## Projects
+
+- `p [query]` and `p work [query]` browse direct children of `~/Projects`
+  and `~/work`. Set `PROJECTS_HOME` and `WORK_HOME` to override these roots.
+  Use `p jump NAME` for a name that matches a subcommand. `wo`, `cproj`
+  and `cdf` remain available.
+- `p refresh` writes a private local Git index under `$XDG_CACHE_HOME/zsh/projects.json`.
+  Refresh explicitly after edits or fetches. `p recent` sorts by commit time
+  or directory modification time. `p dirty` and `p outdated` filter the index.
+  Outdated means behind a local upstream reference. No fetch is performed.
+  `p archive` lists clean repositories with commits older than 90 days for
+  review only. Check unpushed branches separately before archiving.
+- Previews show cached Git metadata, worktrees, language hints, README,
+  mise tasks and a numeric PORT declared in mise. `p summary` checks the
+  current repo. `p summary --cached` reuses its Git snapshot. Both check
+  local version files, node_modules and a listener on the active PORT.
+  These are hints. Set `ZSH_WARN_PRODUCTION=1` for an advisory based on
+  NODE_ENV, APP_ENV or RAILS_ENV. It cannot verify the deployment target.
+- `p new NAME`, `p clone URL [NAME]`, `p branch new NAME` and
+  `p worktree new BRANCH [PATH]` create directories or Git objects immediately.
+  The worktree defaults to a sibling of the repo. `p branch` switches local
+  branches and `p worktree` jumps to an existing checkout.
+- `p history [workspace|directory|session|global]` opens Atuin with a
+  temporary filter. The default is workspace.
+
+## Developer commands
+
+| Command | Behavior |
+| --- | --- |
+| `dev` | List local package scripts, Make targets, runtime hints and mise tasks |
+| `dev tasks [args...]` | Select and run a project task with the given arguments |
+| `dev search [query]` | Live ripgrep search with bat preview and Zed line navigation |
+| `abbr` / `snippets` | List abbreviations / copy a selection. Option-S inserts without executing |
+| `ports [PORT]` / `freeport PORT` | Inspect listeners. Add `--apply` to freeport to select and confirm a PID |
+| `fk [KILL]` | Pick a process, review its identity and retype its PID. Defaults to TERM |
+| `logs FILE...` / `logs --docker NAME` | Follow files or container logs |
+| `envdiff [DIR]` / `pathdoctor` | Compare mise environment names to DIR or home / inspect PATH |
+| `scratch` / `serve [PORT]` | Enter a temporary directory / serve the current directory on 127.0.0.1, default 8000 |
+| `retry N COMMAND [args...]` / `notify TEXT` | Try up to N times / show a macOS notification |
+| `extract FILE` / `big [DIR]` / `recent [DIR]` | Extract a trusted archive / show 20 largest or newest entries |
+| `copypath [FILE]` / `json [FILE...]` | Copy an absolute path / format JSON from files or stdin |
+
+Add one `name|literal command` per line to `~/.config/zsh/snippets.local`.
+For example, type `gs`, then Ctrl-X Space to inspect the expanded command.
+Set `ZSH_NOTIFY_SECONDS=30` before starting Zsh to enable slow-command
+notifications. They include elapsed time and exit status only. Use trusted
+projects for mise commands. A project can define executable configuration.
+
+## Plugins, caches and rollback
+
+1. Run `dots plugins` to review pinned revisions in [plugins.toml](plugins.toml).
+2. Run `dots plugins --apply` to provision Sheldon 0.8.6 through mise, fetch
+   the pinned checkouts and atomically replace the syntax-checked init file
+   in `~/.local/share/dots/sheldon/`. Then start a new shell.
+3. Check `print $_plugin_loader`. A missing or stale bundle or a missing
+   checkout directory falls back to Homebrew Antidote. Force that path with
+   `ZSH_PLUGIN_MANAGER=antidote zsh -l`. Exit to return to the parent shell.
+   Keep Antidote installed for recovery. Re-run the apply step after editing pins.
+   The vi registration optimization is specific to the pinned zsh-vi-mode.
+   Review it when changing the revision.
+
+Homebrew Atuin and zoxide initializers are cached by version and refreshed
+after binary, config or activation script changes. Session IDs and mise
+activation remain dynamic. To rebuild just these caches and completion dumps,
+run the following in Zsh. The next shell pays the cold startup cost.
+
+```zsh
+rm -f -- "$XDG_CACHE_HOME"/zsh/{atuin-*,zoxide-*}.zsh(N) "$XDG_CACHE_HOME"/zsh/zcompdump-*(N.)
+exec zsh -l
+```
+
+## Checking changes
+
+`dots shell-test` needs the provisioned Mac, including Python 3.11+, fd,
+fzf, rg, bat, jq, Node and Clang. It uses temporary projects and a mock
+editor. CI runs the portable fixtures and syntax checks without timing gates.
+Use `dots test` for deployment and `dots doctor` for machine state.
+
+```zsh
+dots bench --runs 20 --baseline /absolute/path/to/trusted/old-zdotdir
+dots bench --cold --runs 6 --baseline /absolute/path/to/trusted/old-zdotdir
+```
+
+Omit the baseline to time only the current shell. This executes the supplied
+startup files. Both sides use the live .zshenv, identical installed tools,
+and a login PTY starting in the home directory. Run order alternates.
+Warm runs prepopulate separate caches. Cold runs get fresh Zsh, completion
+and Powerlevel10k caches with installed plugins, gitstatus and mise available.
+Prompt paint uses this theme's Apple glyph. First command measures an
+immediately queued expression through its expanded output. Key echo measures
+one character. Command and cd include the redraw to the next ZLE input.
+First Tab completes a unique directory prefix and waits for a ZLE widget.
+
+## Mac measurements, 16 December 2026
+
+Each cell is median / nearest-rank p95. With fewer than 20 samples the
+reported p95 is the maximum. The reference is the saved pre-change login
+configuration. Earlier exploratory first-command pairs of 656 to 544 ms
+and 574 to 490 ms used an earlier harness. Keep those separate from these
+measurements. The first batch preceded the final plugin-directory guard.
+In the larger batch, the one-minute load average reached 126 on ten logical
+CPUs. Treat the batches separately. Other workloads were left running.
+
+### Warm, 10 pairs
+
+| Metric | Original ms | Sheldon setup ms |
+| --- | ---: | ---: |
+| prompt paint | 86.1 / 109.8 | 38.1 / 44 |
+| first command | 658 / 712 | 449 / 748.3 |
+| key echo | 3.4 / 52.4 | 15.2 / 50.5 |
+| command | 62.1 / 78.3 | 57.3 / 98.8 |
+| first Tab | 49.4 / 67.2 | 17.5 / 40.2 |
+| cd | 158 / 200.7 | 157.9 / 217.7 |
+
+### Fresh caches, 5 pairs
+
+| Metric | Original ms | Sheldon setup ms |
+| --- | ---: | ---: |
+| prompt paint | 2312.9 / 2465.9 | 1931.1 / 2287 |
+| first command | 2354.7 / 2508.2 | 1970.5 / 2327.9 |
+| key echo | 3.3 / 160.1 | 3.7 / 4.2 |
+| command | 54.1 / 73.1 | 51 / 53.2 |
+| first Tab | 49.1 / 106.5 | 47.3 / 76.8 |
+| cd | 170.7 / 173.4 | 148.3 / 230.6 |
+
+### Busy Mac, warm, 20 pairs
+
+| Metric | Original ms | Sheldon setup ms |
+| --- | ---: | ---: |
+| prompt paint | 108.1 / 160.5 | 42.8 / 54.5 |
+| first command | 1185.5 / 1682.5 | 940 / 1275.2 |
+| key echo | 3.7 / 59.4 | 4.2 / 34.8 |
+| command | 63 / 249.3 | 119 / 332.5 |
+| first Tab | 119.6 / 245 | 127.5 / 236.7 |
+| cd | 264.8 / 404.7 | 262.3 / 507.3 |
+
+### Busy Mac, fresh caches, 6 pairs
+
+| Metric | Original ms | Sheldon setup ms |
+| --- | ---: | ---: |
+| prompt paint | 5203.4 / 5390.6 | 5059.7 / 5392.7 |
+| first command | 5334.4 / 5492.3 | 5234.3 / 5562 |
+| key echo | 4.6 / 294.7 | 8.1 / 207.6 |
+| command | 141.9 / 434.6 | 146.5 / 436.6 |
+| first Tab | 84.9 / 252.4 | 129.5 / 362.7 |
+| cd | 317.4 / 364.6 | 334.1 / 479.3 |
+
+The first-command median improved 31.8% warm and 16.3% cold in the first
+batch, then 20.7% warm and 1.9% cold under load. The faster prompt can
+appear before commands execute. Warm first-command p95 rose in the smaller
+batch. Key echo varied, and the busy run showed slower command redraws.
+The sub-100 ms target remains unmet for actual command execution.
+
+### What made a difference
+
+With equivalent static plugin sets, one six-pair trial measured 552 ms for
+Sheldon and 566 ms for Antidote. A second using separate pinned checkouts
+measured 665 and 639 ms respectively. The loader alone was inconclusive.
+With the pinned vi-mode widget optimization, the final six-pair rollback
+comparison measured 405 ms for Sheldon and 493 ms for Antidote. Compiling
+the bundle saved about 11 ms in one trial and slowed cd. Deferring Kubernetes
+context lost both trials. Neither experiment shipped.
+
+A profile attributed about 97 ms to Kubernetes context, 70 ms to the mise
+hook and 49 ms to Taskwarrior. The local SDK lookup cost about 14 ms.
+These vary with machine state. Keep dynamic environment and session state
+fresh. Rebuilding completion data dominates fresh-cache runs.

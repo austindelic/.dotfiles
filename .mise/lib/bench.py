@@ -94,6 +94,7 @@ def main():
         if not (configs['baseline'] / '.zshrc').is_file():
             raise SystemExit('Expected an absolute baseline directory containing .zshrc')
     results = {k: [] for k in configs}
+    load = os.getloadavg()[0]
     with tempfile.TemporaryDirectory() as tmp:
         if mode == 'warm':
             for key, config in configs.items():
@@ -102,6 +103,7 @@ def main():
             for key in list(configs)[::1 if i % 2 == 0 else -1]:
                 probe = Path(tmp)/(key if mode == 'warm' else f'{key}-{i}')
                 results[key].append(measure(configs[key].resolve(), probe))
+    print(f"One-minute load average {load:.1f} to {os.getloadavg()[0]:.1f} on {os.cpu_count()} logical CPUs")
     print(f'{count} {mode} runs per config, milliseconds (median / p95)')
     print('metric'.ljust(16), *(k.rjust(17) for k in configs))
     for index, label in enumerate(('prompt paint', 'first command', 'key echo', 'command', 'first Tab', 'cd')):

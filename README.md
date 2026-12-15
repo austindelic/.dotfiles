@@ -65,7 +65,9 @@ Outside Zsh, use `mise -C ~/.dotfiles run doctor` or another task name.
 | `dots audit` | List unlisted formulae, multiple executable paths and stale skill entries. |
 | `dots skills` | Check both sets of links. Add `--verify` to query Codex and Claude directly. |
 | `dots test` | Test file deployment and edit capture in a temporary home without installing tools. |
-| `dots bench` | Benchmark Zsh startup with hyperfine. |
+| `dots bench` | Measure Zsh prompt, first command, typing, Tab and directory changes in a PTY. |
+| `dots plugins` | Preview pinned Sheldon plugins. Add `--apply` to generate the bundle. |
+| `dots shell-test` | Test interactive shells and isolated developer workflows on a provisioned Mac. |
 | `dots edit` | Open the repo in Zed. |
 | `dots upgrade` | Alias for `dots update`, with identical preview and apply behaviour. |
 | `dots restore` | Preview restoring Karabiner from this checkout. Applying saves the current file first. |
@@ -179,20 +181,9 @@ The Git hook checks staged content with Gitleaks. CI scans the checkout
 commit and runs the deployment fixture without private profiles or a full
 workstation installation.
 
-## Zsh shortcuts
+## Zsh
 
-| Shortcut | Action |
-| --- | --- |
-| Left Option-P | Switch to a project under ~/Projects and keep the current command line |
-| `p [query]` / `wo [query]` | Filter projects or work directories with a preview |
-| `cdf [query]` | Find a directory under the current one |
-| Ctrl-Space | Accept the autosuggestion |
-| Ctrl-R | Search Atuin history |
-| Ctrl-T / Left Option-C | Insert a file path or change directory |
-| Ctrl-X Ctrl-E | Edit the command line in Zed |
-| Shift-Left / Right / Up | Go back, forward or up a directory |
-
-`dots bench` measures startup through exit. The login shell runs in a
-pseudo-terminal so interactive plugins can initialise. Homebrew Atuin and
-zoxide init scripts are cached under `$XDG_CACHE_HOME/zsh` by version.
-Editing their config or the activation script refreshes the cache on startup.
+Open a new terminal and press **Ctrl-X Ctrl-P** for the action palette.
+Run `palette help` for actions available here, `p help` for project commands
+and `abbr` for snippets. See the [Zsh guide](zsh/README.md) for the full
+keymap, Sheldon setup and rollback, opt-ins, tests and benchmark results.
