@@ -1,0 +1,102 @@
+shell = "zsh"
+
+[templates]
+highlight = '''
+fpath=("{{ dir }}" $fpath)
+if [[ ${ZSH_HIGHLIGHT_MODE:-upstream} == hooks && -s $HOME/.local/share/dots/sheldon/highlight.zsh &&
+      $HOME/.local/share/dots/sheldon/highlight.zsh -nt "{{ dir }}/fast-syntax-highlighting.plugin.zsh" ]]; then
+  ZERO="{{ dir }}/fast-syntax-highlighting.plugin.zsh" source "$HOME/.local/share/dots/sheldon/highlight.zsh"
+else
+  source "{{ dir }}/fast-syntax-highlighting.plugin.zsh"
+fi
+'''
+completions = 'fpath+=("{{ dir }}/src")'
+utils = '''
+_zutils="{{ dir }}"
+fpath+=("$_zutils/completion/functions" "$_zutils/editor")
+autoload -Uz "$_zutils"/completion/functions/*(N.:t)
+compstyle_zshzoo_setup
+source "$_zutils/editor/editor.plugin.zsh"
+'''
+extract = '''
+fpath+=("{{ dir }}/plugins/extract")
+source "{{ dir }}/plugins/extract/extract.plugin.zsh"
+'''
+
+[plugins.compinit]
+github = "mattmc3/ez-compinit"
+rev = "5c9b6da88a463573e26e6846ff164026640ef2f6"
+use = ["ez-compinit.plugin.zsh"]
+apply = ["fpath", "source"]
+
+[plugins.completions]
+github = "zsh-users/zsh-completions"
+rev = "80894dac232285a66df20c75ad21310640ffcb7d"
+apply = ["completions"]
+
+[plugins.utils]
+github = "belak/zsh-utils"
+rev = "be71275c50506bf2dbedfd21c0fb5adcc5847c92"
+apply = ["utils"]
+
+[plugins.vi-config]
+inline = "ZVM_INIT_MODE=sourcing"
+
+[plugins.vi]
+github = "jeffreytse/zsh-vi-mode"
+rev = "91cafe4a09b6670cb8e761aa413e5f7b9e00816f"
+use = ["zsh-vi-mode.plugin.zsh"]
+apply = ["fpath", "source"]
+
+[plugins.tab]
+github = "aloxaf/fzf-tab"
+rev = "24105b15714bfec37989ed5c5b6e60f572253019"
+use = ["fzf-tab.plugin.zsh"]
+apply = ["fpath", "source"]
+
+[plugins.git]
+github = "junegunn/fzf-git.sh"
+rev = "57ef995e245923ae05721e876c42100a1896ad6c"
+use = ["fzf-git.sh"]
+apply = ["source"]
+
+[plugins.history]
+inline = '''
+fpath+=("$_zutils/history")
+source "$_zutils/history/history.plugin.zsh"
+'''
+
+[plugins.prompt]
+github = "romkatv/powerlevel10k"
+rev = "50a35cc8d9f1488d18fb8aea6cddcfc31189cc9f"
+use = ["powerlevel10k.zsh-theme"]
+apply = ["fpath", "source"]
+
+[plugins.macos]
+github = "zshzoo/macos"
+rev = "440e565ef0f31c4aaa51f720dffc652601155eed"
+use = ["macos.plugin.zsh"]
+apply = ["fpath", "source"]
+
+[plugins.utility]
+inline = '''
+fpath+=("$_zutils/utility")
+source "$_zutils/utility/utility.plugin.zsh"
+unset _zutils
+'''
+
+[plugins.extract]
+github = "ohmyzsh/ohmyzsh"
+rev = "f8277e5043302a15094bedffcaca48e497fbcbac"
+apply = ["extract"]
+
+[plugins.highlight]
+github = "zdharma-continuum/fast-syntax-highlighting"
+rev = "4672ad5dd9ad68a7effc1476d65afb7c584ce2b3"
+apply = ["highlight"]
+
+[plugins.suggestions]
+github = "zsh-users/zsh-autosuggestions"
+rev = "85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5"
+use = ["zsh-autosuggestions.plugin.zsh"]
+apply = ["fpath", "source"]

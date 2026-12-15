@@ -1,0 +1,55 @@
+#!/bin/zsh -f
+set -e
+ZDOTDIR=$PWD/zsh/config
+fpath=($ZDOTDIR/.zfunctions $fpath)
+autoload -Uz dev
+source "$ZDOTDIR/.zshrc.d/helpers.zsh"
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+cd "$tmp"
+export MISE_TRUSTED_CONFIG_PATHS="$tmp" MISE_AUTO_INSTALL=0
+mkdir -p .mise/tasks
+cat > .mise/tasks/probe <<'SH'
+#!/bin/sh
+printf '%s\n' "$1" "$2" > result
+SH
+chmod +x .mise/tasks/probe
+FZF_DEFAULT_OPTS='--filter=probe' dev tasks 'a b' '$(false)'
+[[ $(<result) == $'a b\n$(false)' ]]
+print '{"valid":true}' |json |grep -q true
+print text > 'a :$b'
+big . >/dev/null
+recent . >/dev/null
+retry 2 true
+if freeport 90000; then exit 1; fi
+if retry 0 true; then exit 1; fi
+# No host processes are queried or signalled.
+ps() { if [[ -f identity ]]; then print replaced; else touch identity; print original; fi; }
+kill() { touch signalled; }
+if dev confirm-process 123 TERM <<< 123; then exit 1; fi
+[[ ! -e signalled ]]
+if (path=(); rehash; dev search foo); then exit 1; else [[ $? == 127 ]]; fi
+# An in-place rename must invalidate the precomputed completion inventory.
+(
+  autoload -Uz +X _dots_completion_inputs
+  mkdir 'test functions'
+  fpath=("$tmp/test functions")
+  touch "$fpath[1]/_first"
+  _dots_completion_inputs
+  old=$REPLY
+  mv "$fpath[1]/_first" "$fpath[1]/_other"
+  _dots_completion_inputs
+  [[ $REPLY != "$old" ]]
+)
+(
+  autoload -Uz _dots_atuin_session
+  _dots_atuin_session
+  old=$ATUIN_SESSION
+  _dots_atuin_session
+  [[ $ATUIN_SESSION != "$old" && $#ATUIN_SESSION == 32 && $ATUIN_SESSION[13] == 7 && $ATUIN_SESSION[17] == [89ab] ]]
+  sysread() { return 1; }
+  old=$ATUIN_SESSION
+  if _dots_atuin_session 2>/dev/null; then exit 1; fi
+  [[ $old == "$ATUIN_SESSION" ]]
+)
+echo 'helpers passed'

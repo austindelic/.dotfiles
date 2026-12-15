@@ -1,0 +1,154 @@
+emulate -L zsh
+setopt pipefail
+local action=${1:-dev} selected name port pid identity current choice text item dir
+local -a rows required
+case $action in
+  tasks) required=(mise jq fzf) ;;
+  search) required=(fzf rg bat zed) ;;
+  ports|freeport) required=(lsof) ;;
+  fkill) required=(fzf) ;;
+  serve) required=(python3) ;;
+  envdiff) required=(mise python3) ;;
+  json) required=(jq) ;;
+  snippets) [[ -n $2 ]] || required=(fzf) ;;
+esac
+for item in "$required[@]"; do
+  (( $+commands[$item] || $+functions[$item] )) || { print -u2 "Missing tool: $item"; return 127; }
+done
+(( $# )) && shift
+case $action in
+  dev)
+    [[ -f package.json ]] && rows+=("node · package.json")
+    [[ -f Cargo.toml ]] && rows+=("rust · Cargo.toml")
+    [[ -f pyproject.toml ]] && rows+=("python · pyproject.toml")
+    [[ -f Makefile ]] && rows+=("make · Makefile")
+    print -l -- "${rows[@]}"
+    if [[ -f package.json ]]; then
+      jq -r '(.scripts // {}) | keys[] | "npm run " + .' package.json
+    fi
+    [[ ! -f Cargo.toml ]] || print -l 'cargo check' 'cargo test'
+    [[ ! -f pyproject.toml ]] || print 'python -m pytest'
+    [[ ! -f Makefile ]] || awk -F: '/^[a-zA-Z0-9_-]+:/ { print "make " $1 }' Makefile
+    if (( $+commands[mise] )); then mise tasks ls --no-global; fi ;;
+  tasks)
+    selected=$(mise tasks ls --no-global --json | jq -r '.[] | [.name, .description] | @tsv' |
+      fzf --delimiter='\t' --prompt='run task> ' --preview='printf "%s\n" {2}') || return
+    name=${selected%%$'\t'*}
+    [[ -n $name && $name != -* ]] && mise run "$name" "$@" ;;
+  search)
+    # fzf shell-quotes {q}. Tab separators preserve colons in filenames.
+    local reload='test -n {q} && rg --smart-case --line-number --no-heading --color never --field-match-separator "\t" -- {q} . || true'
+    selected=$(fzf </dev/null --disabled --query="$*" --delimiter='\t' --prompt='rg> ' \
+      --bind="start:reload:$reload" --bind="change:reload:sleep 0.08; $reload" \
+      --preview='bat --color=always -n --highlight-line {2} -- {1}' --preview-window='+{2}/2') || return
+    local file line
+    IFS=$'\t' read -r file line text <<< "$selected"
+    [[ -f $file && $line == <-> ]] && zed "$PWD/$file:$line" ;;
+  ports)
+    [[ -z $1 || ( $1 == <1-65535> && $# == 1 ) ]] || return 2
+    lsof -nP "-iTCP${1:+:$1}" -sTCP:LISTEN ;;
+  freeport)
+    port=$1
+    [[ $port == <1-65535> ]] || { print -u2 'Usage: freeport PORT [--apply]'; return 2; }
+    dev ports "$port" || return
+    [[ $# == 2 && $2 == --apply ]] || { print 'Preview only. Add --apply to select a listener.'; return; }
+    pid=$(lsof -nP -t -iTCP:"$port" -sTCP:LISTEN | sort -u | fzf --prompt='PID> ' --preview='ps -p {} -o pid,user,lstart,comm') || return
+    dev confirm-process "$pid" TERM "$port" ;;
+  fkill)
+    [[ ${1:-TERM} == (TERM|KILL) ]] || return 2
+    selected=$(ps -axo pid,user,comm | fzf --header-lines=1 --height 40% --reverse) || return
+    read -r pid text <<< "$selected"
+    dev confirm-process "$pid" "${1:-TERM}" ;;
+  confirm-process)
+    pid=$1
+    local signal=$2
+    port=$3
+    [[ $pid == <2-> && $signal == (TERM|KILL) ]] || return 2
+    identity=$(ps -p "$pid" -o uid=,lstart=,comm=) || return
+    print -r -- "$pid $identity"
+    read -r "choice?Retype PID to send $signal${port:+ on port $port}: " || return
+    [[ $choice == "$pid" && -n $identity ]] || return 1
+    if [[ -n $port ]]; then
+      lsof -nP -a -p "$pid" -iTCP:"$port" -sTCP:LISTEN >/dev/null || return 1
+    fi
+    current=$(ps -p "$pid" -o uid=,lstart=,comm=) || return
+    [[ $current == "$identity" ]] && kill -"$signal" "$pid" ;;
+  logs)
+    [[ $# -gt 0 ]] || { print -u2 'Usage: logs FILE... or logs --docker CONTAINER'; return 2; }
+    if [[ $1 == --docker ]]; then docker logs --tail 100 --follow -- "$2"
+    else tail -n 100 -F -- "$@"; fi ;;
+  envdiff)
+    # Child environments are compared by name only. Never persist values.
+    MISE_AUTO_INSTALL=0 python3 - "$@" <<'PY'
+import json, os, subprocess, sys
+def names(directory):
+    return set(json.loads(subprocess.check_output(['mise','exec','--','python3','-c',
+        'import json, os; print(json.dumps(sorted(os.environ)))'], cwd=directory, text=True).splitlines()[-1]))
+old, new = names(sys.argv[1] if len(sys.argv)>1 else os.path.expanduser('~')), names('.')
+for prefix, keys in [('-',old-new),('+',new-old)]:
+    for k in sorted(keys): print(prefix, k)
+PY
+    ;;
+  pathdoctor)
+    local -A seen
+    for item in "$path[@]"; do
+      if [[ -z $item || $item == . ]]; then print 'Current directory in PATH'
+      elif [[ ! -d $item ]]; then print -r -- "Missing: $item"
+      elif [[ -n ${seen[$item:A]} ]]; then print -r -- "Duplicate: $item"
+      else seen[$item:A]=1; print -r -- "OK: $item"; fi
+    done ;;
+  scratch) dir=$(mktemp -d) && builtin cd -- "$dir" && pwd ;;
+  serve)
+    port=${1:-8000}
+    [[ $port == <1-65535> ]] || return 2
+    python3 -m http.server --bind 127.0.0.1 "$port" ;;
+  retry)
+    [[ $1 == <1-100> && $# -gt 1 ]] || { print -u2 'Usage: retry COUNT COMMAND [ARGS...]'; return 2; }
+    local n=$1 result
+    shift
+    while true; do
+      "$@" && return 0
+      result=$?
+      (( --n )) || return $result
+      sleep 1
+    done ;;
+  notify)
+    osascript - "$*" <<'APPLESCRIPT'
+on run argv
+  display notification (item 1 of argv) with title "Zsh"
+end run
+APPLESCRIPT
+    ;;
+  big)
+    dir=${1:-.}
+    [[ -d $dir ]] || return 2
+    rows=("$dir"/*(ND))
+    (( $#rows )) || return 0
+    du -sh -- "$rows[@]" | sort -hr | sed -n '1,20p' ;;
+  recent) print -rl -- ${1:-.}/*(NDom[1,20]) ;;
+  copypath) item=${1:-$PWD}; print -rn -- "${item:a}" | pbcopy ;;
+  json) jq . -- "$@" ;;
+  snippets)
+    rows=('gs|git status --short --branch' 'gd|git diff --stat' 'gl|git log --oneline -15'
+          'dt|dots test' 'mdr|mise run' 'wt|git worktree list' 'prl|gh pr list')
+    if [[ -r $XDG_CONFIG_HOME/zsh/snippets.local ]]; then
+      rows+=("${(@f)$(<"$XDG_CONFIG_HOME/zsh/snippets.local")}")
+    fi
+    if [[ $1 == list ]]; then print -l -- "${rows[@]}"; return; fi
+    if [[ $1 == expand ]]; then
+      name=${LBUFFER##* }
+      for item in "$rows[@]"; do
+        if [[ ${item%%|*} == "$name" && -n $name ]]; then
+          LBUFFER="${LBUFFER%"$name"}${item#*|}"
+          return
+        fi
+      done
+      zle -M 'No abbreviation. Use Option-S to see snippets.'
+      return
+    fi
+    selected=$(print -l -- "$rows[@]" | fzf --prompt='snippet> ') || return
+    text=${selected#*|}
+    if zle; then LBUFFER+=$text
+    else print -rn -- "$text" | pbcopy; print 'Copied snippet'; fi ;;
+  *) print -u2 'Use dev, dev tasks [args...], dev search [query], or palette help'; return 2 ;;
+esac

@@ -1,0 +1,25 @@
+#!/bin/zsh -ef
+#MISE description="Preview restoring the managed Karabiner copy from this checkout"
+#USAGE flag "--apply" help="Save the live JSON before restoring the repository copy"
+target=$HOME/.config/karabiner/karabiner.json
+if [[ -L $target || ( -e $target && ! -f $target ) ]]; then
+  print -u2 'Unexpected Karabiner file type. Inspect mise dot status.'
+  exit 1
+fi
+if [[ ${usage_apply:-false} != true ]]; then
+  mise dot apply --dry-run "$target"
+  exit 0
+fi
+if [[ -f $target ]]; then
+  if cmp -s "$target" karabiner/karabiner.json; then
+    print 'Karabiner already matches the checkout.'
+    exit 0
+  fi
+  umask 077
+  dir=$HOME/.local/state/dots
+  mkdir -p "$dir"
+  copy=$(mktemp "$dir/karabiner.XXXXXX")
+  cp "$target" "$copy"
+  print "Saved the previous file to $copy"
+fi
+mise dot apply --yes "$target"

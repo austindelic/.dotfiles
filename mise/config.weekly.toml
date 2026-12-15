@@ -1,0 +1,5 @@
+[bootstrap.macos.launchd.agents.dots-health]
+program = "/usr/bin/env"
+args = ["PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin", "MISE_AUTO_INSTALL=0", "HOMEBREW_NO_AUTO_UPDATE=1", "/opt/homebrew/bin/mise", "run", "report", "--apply"]
+working_directory = "~/.dotfiles"
+start_calendar_interval = [{ weekday = 1, hour = 9, minute = 0 }]

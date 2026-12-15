@@ -1,0 +1,24 @@
+#!/bin/zsh -ef
+#MISE description="Check shared skill directories for Codex and Claude"
+#USAGE flag "--verify" help="Query both installed CLIs without sending a prompt"
+names=()
+failed=0
+for file in agents/{skills,private/skills}/*/SKILL.md(N); do
+  skill=${file:h}
+  names+=("${skill:t}")
+  printf '%-28s' "${skill:t}"
+  for host in agents claude; do
+    target=$HOME/.$host/skills/${skill:t}
+    if [[ -L $target && $target -ef $skill && -f $target/SKILL.md && ! -L $target/SKILL.md ]]; then
+      printf '  .%-7s linked' "$host"
+    else
+      printf '  .%-7s missing or divergent' "$host"
+      failed=1
+    fi
+  done
+  print
+done
+if [[ ${usage_verify:-false} == true ]]; then
+  python3 .mise/lib/verify-skills.py "${names[@]}"
+fi
+exit $failed

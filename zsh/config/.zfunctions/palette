@@ -1,0 +1,56 @@
+# Keep the display data separate from dispatch. A picker can never supply code.
+emulate -L zsh
+local -a choices
+local item root selected
+choices=(
+  'projects|Opt-P|Jump to a project under ~/Projects'
+  'work||Jump to a directory under ~/work'
+  'files||Find a file and open it in Zed'
+  'search|Opt-F|Search text with ripgrep and open the matching line'
+  'tasks|Opt-M|Preview and run a mise task in this directory'
+  'dev||Discover local development commands'
+  'ports|Opt-O|Show listening TCP ports and process IDs'
+  'snippets|Opt-S|Pick a snippet to insert or copy'
+  'health||Show the dotfiles health check'
+  'dots||Choose a dotfiles check or preview'
+  'tools||Browse command-line tools'
+)
+if root=$(git rev-parse --show-toplevel 2>/dev/null); then
+  choices+=('root|Opt-G|Jump to the repository root' 'branch||Switch local Git branches'
+            'worktree|Opt-W|Jump to a Git worktree' 'summary||Show local repository checks')
+fi
+(( $+commands[docker] )) && choices+=('docker||List running containers')
+(( $+commands[yazi] )) && choices+=('yazi|Opt-Y|Browse files and change directory')
+(( $+commands[tldr] )) && choices+=('docs||Choose a command and read examples')
+for item in claude codex; do
+  (( $+commands[$item] )) && choices+=("$item||Launch $item here")
+done
+case $1 in
+  -h|--help|help) print -l -- "${choices[@]}" | column -s '|' -t; return ;;
+  '') (( $+commands[fzf] )) || { print -u2 'Missing fzf. Use palette help or palette ACTION.'; return 127; }
+      selected=$(print -l -- "${choices[@]}" | fzf --prompt='action> ' --delimiter='\|' \
+        --with-nth=1,2 --preview='printf "%s\n" {3}' --preview-window=down,3,wrap) || return
+      item=${selected%%|*} ;;
+  *) item=$1 ;;
+esac
+case $item in
+  docker|claude|codex) (( $+commands[$item] )) || return 127 ;;
+  yazi) (( $+commands[yazi] )) || return 127 ;;
+  files) (( $+commands[fd] && $+commands[fzf] && $+commands[bat] && $+commands[zed] )) || return 127 ;;
+esac
+case $item in
+  projects) project ;;
+  work) project work ;;
+  root) [[ -n $root ]] && builtin cd -- "$root" ;;
+  files) IFS= read -r -d '' selected < <(fd -0 -t f | fzf --read0 --print0 --preview 'bat --color=always -n -- {}') && zed "$PWD/$selected" ;;
+  tasks|dev|ports|search|snippets) dev "$item" ;;
+  branch|worktree|summary) project "$item" ;;
+  yazi) yazi-wrapper ;;
+  docker) docker ps ;;
+  tools) tools_menu ;;
+  health) dots doctor ;;
+  dots) dots menu ;;
+  docs) selected=$(print -l -- ${(k)commands} | fzf --prompt='docs> ') && tldr -- "$selected" ;;
+  claude|codex) command "$item" ;;
+  *) print -u2 'Unknown action. See palette help.'; return 2 ;;
+esac

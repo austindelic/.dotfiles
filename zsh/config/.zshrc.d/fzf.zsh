@@ -13,11 +13,38 @@ zstyle ':fzf-tab:complete:(cd|z|__zoxide_z):*' fzf-preview 'eza -1 --color=alway
 export FZF_CTRL_T_OPTS="--walker-skip .git,node_modules,target --preview 'bat -n --color=always {}'"
 export FZF_ALT_C_OPTS="--walker-skip .git,node_modules,target --preview 'eza --tree --level=2 --color=always {}'"
 if [[ -o zle ]]; then
-  FZF_CTRL_R_COMMAND= source <(fzf --zsh)
-  enable-fzf-tab   # fzf takes Tab, so hand it back
+  # Only load widgets. fzf-tab already owns completion.
+  if [[ -r /opt/homebrew/opt/fzf/shell/key-bindings.zsh ]]; then
+    FZF_CTRL_R_COMMAND= source /opt/homebrew/opt/fzf/shell/key-bindings.zsh
+  else
+    FZF_CTRL_R_COMMAND= source <(fzf --zsh)
+    enable-fzf-tab
+  fi
 fi
 
 # Ctrl-X Ctrl-E edits the current command in $EDITOR.
 autoload -Uz edit-command-line; zle -N edit-command-line
 bindkey -M viins '^X^E' edit-command-line
 bindkey -M vicmd '^X^E' edit-command-line
+
+# Ctrl-Space can be reserved by macOS. Ctrl-X Ctrl-P also works in vi command mode.
+for _action _key in palette '^X^P' projects '^[p' search '^[f' root '^[g' \
+                    tasks '^[m' yazi '^[y' ports '^[o' snippets '^[s' worktree '^[w'; do
+  zle -N "shell-$_action" _shell_action
+  bindkey -M viins "$_key" "shell-$_action"
+done
+unset _action _key
+bindkey -M vicmd '^X^P' shell-palette
+bindkey -M viins '^[e' edit-command-line
+bindkey -M viins '^[.' insert-last-word
+bindkey -M viins '^ ' autosuggest-accept
+
+# The async worker waits for a PID handshake even when the buffer is ready.
+# Show the edit before starting the worker, including on a busy machine.
+if [[ $_plugin_loader == sheldon ]] && (( $+functions[_zsh_autosuggest_async_request] )); then
+  functions[_dots_suggest_request]=$functions[_zsh_autosuggest_async_request]
+  _zsh_autosuggest_async_request() {
+    zle -R
+    _dots_suggest_request "$@"
+  }
+fi

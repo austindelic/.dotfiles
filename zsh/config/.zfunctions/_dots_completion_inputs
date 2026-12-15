@@ -1,0 +1,8 @@
+# Called only when building a snapshot or starting without a local dump.
+emulate -L zsh
+zmodload -F zsh/stat b:zstat || return 1
+local -a files stamps
+files=($^fpath/_*(N))
+(( $#files )) && zstat -A stamps +ctime -- "$files[@]" 2>/dev/null || return 1
+# Compare ordered names as well as timestamps. A rename can keep the same count.
+REPLY="${(F)fpath}"$'\n'"${(F)files}"$'\n'"${(F)stamps}"

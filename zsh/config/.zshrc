@@ -1,7 +1,3 @@
-#!/bin/zsh
-#
-# .zshrc - Zsh file loaded on interactive shell sessions.
-#
 # Enable Powerlevel10k instant prompt. Should stay close to the top of .zshrc.
 # Initialization code that may require console input (password prompts, [y/n]
 # confirmations, etc.) must go above this block; everything else may go below.
@@ -9,37 +5,73 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
-# Lazy-load (autoload) Zsh function files from a directory.
-ZFUNCDIR=${ZDOTDIR:-$HOME}/.zfunctions
-fpath=($ZFUNCDIR $fpath)
-autoload -Uz $ZFUNCDIR/*(.:t)
+# Load personal functions and Homebrew completions before plugins.
+fpath=("$ZDOTDIR/.zfunctions" /opt/homebrew/share/zsh/site-functions $fpath)
+autoload -Uz "$ZDOTDIR"/.zfunctions/*(N.:t)
+source "$ZDOTDIR/.zstyles"
+_bundle=$HOME/.local/share/dots/sheldon/init.zsh
+if [[ ${ZSH_PLUGIN_MANAGER:-sheldon} == sheldon && -s $_bundle &&
+      $_bundle -nt $HOME/.dotfiles/zsh/plugins.toml ]] && source "$_bundle"; then
+    _plugin_loader=sheldon
+else
+    _plugin_loader=antidote
+    source /opt/homebrew/opt/antidote/share/antidote/antidote.zsh
+    antidote load
+fi
+unset _bundle
 
-# Set any zstyles you might use for configuration.
-[[ ! -f ${ZDOTDIR:-$HOME}/.zstyles ]] || source ${ZDOTDIR:-$HOME}/.zstyles
-
-# edit to what system you are using
-fpath=(/opt/homebrew/share/zsh/site-functions $ZFUNCDIR $fpath)
-
-# Create an amazing Zsh config using antidote plugins.
-#
-source /opt/homebrew/opt/antidote/share/antidote/antidote.zsh
-# source $(brew --prefix antidote)/share/antidote/antidote.zsh
-antidote load
-
-# Source anything in .zshrc.d.
-for _rc in ${ZDOTDIR:-$HOME}/.zshrc.d/*.zsh; do
-  # Ignore tilde files.
-  if [[ $_rc:t != '~'* ]]; then
-    source "$_rc"
-  fi
+for _rc in "$ZDOTDIR"/.zshrc.d/*.zsh(N); do
+  [[ ${_rc:t} == '~'* ]] || source "$_rc"
 done
 unset _rc
 
 # To customize prompt, run `p10k configure` or edit .p10k.zsh.
 [[ ! -f ${ZDOTDIR:-$HOME}/.p10k.zsh ]] || source ${ZDOTDIR:-$HOME}/.p10k.zsh
-# Build completions once, cached. Run `run-compinit -f` to refresh after installing a tool.
-(( $+functions[run-compinit] )) && run-compinit
+# Build completions once, cached. Remove the zcompdump cache and restart to force a refresh.
+if (( $+functions[run-compinit] )); then
+  ZSH_COMPDUMP=$XDG_CACHE_HOME/zsh/zcompdump-$ZSH_VERSION-${_plugin_loader}
+  # Keep the security audit and registration synchronous. On first use
+  # bypass ez-compinit's touch, which would publish an empty cache before
+  # the stock writer can rename its finished snapshot into place.
+  if [[ ! -s $ZSH_COMPDUMP || $ZDOTDIR/.zsh_plugins.txt -nt $ZSH_COMPDUMP ||
+        $ZDOTDIR/.zstyles -nt $ZSH_COMPDUMP ||
+        $HOME/.local/share/dots/sheldon/init.zsh -nt $ZSH_COMPDUMP ]]; then
+    [[ -d $ZSH_COMPDUMP:h ]] || mkdir -p -m 700 "$ZSH_COMPDUMP:h"
+    [[ ! -e $ZSH_COMPDUMP.zwc ]] || rm -f -- "$ZSH_COMPDUMP.zwc"
+    () {
+      local index=$HOME/.local/share/dots/sheldon/comp-$ZSH_VERSION REPLY tmp
+      [[ $_plugin_loader == sheldon && -s $index && -s $index.inputs &&
+         $index -nt $index:h/init.zsh && $index -nt $ZDOTDIR/.zstyles ]] || return 1
+      _dots_completion_inputs && [[ $REPLY == "$(<$index.inputs)" ]] || return 1
+      tmp=$(mktemp "$ZSH_COMPDUMP.XXXXXX") || return 1
+      # Run the normal permission and file-count checks before publication.
+      if ! print -r -- "$(<$index)" >| "$tmp"; then
+        rm -f -- "$tmp"
+        return 1
+      fi
+      if ! compinit -i -d "$tmp"; then
+        rm -f -- "$tmp"
+        return 1
+      fi
+      _comp_dumpfile=$ZSH_COMPDUMP
+      mv -f -- "$tmp" "$ZSH_COMPDUMP" || rm -f -- "$tmp"
+      return 0
+    } || {
+      # A config change can leave the file count unchanged. Force a rescan.
+      [[ ! -e $ZSH_COMPDUMP ]] || rm -f -- "$ZSH_COMPDUMP"
+      compdump() {
+        unfunction compdump
+        autoload -RUz compdump
+        ( compdump ) </dev/null >/dev/null 2>&1 &!
+      }
+      compinit -i -d "$ZSH_COMPDUMP"
+    }
+  else
+    run-compinit
+  fi
+fi
 # >>> TNS managed setup >>>
-eval "$('/opt/homebrew/bin/brew' shellenv)"
+[[ $HOMEBREW_PREFIX == /opt/homebrew ]] || source "$ZDOTDIR/.brew.zsh"
 eval "$('/opt/homebrew/bin/mise' activate zsh)"
 # <<< TNS managed setup <<<
+(( $+functions[compdef] )) && compdef _dots dots

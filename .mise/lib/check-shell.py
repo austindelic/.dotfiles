@@ -1,0 +1,107 @@
+"""Local workstation checks. Keep all PTY output private, including failures."""
+import os
+import re
+from pathlib import Path
+import subprocess
+import tempfile
+from time import sleep
+from bench import measure, READY
+
+config = Path('zsh/config').resolve()
+sessions = set()
+completion_counts = set()
+
+
+def check(fd, expect):
+    def send(line):
+        os.write(fd, (' ' + line + '\n').encode())
+
+    def verify(condition):
+        send(condition + ' && print PASS_$((6*7))')
+        expect(b'PASS_42')
+        expect(READY)
+
+    verify('(( $+commands[node] && $+commands[python3] && $+commands[clang] && $+functions[mise] )) && [[ -n $ATUIN_SESSION && ${_comps[dots]} == _dots ]]')
+    verify('[[ ${_comps[git]} == _git && -n ${_comps[cd]} ]]')
+    send('print ${#_comps} > "$TEST_ROOT/count"')
+    expect(READY)
+    completion_counts.add(int((root/'count').read_text()))
+    assert len(completion_counts) == 1, 'Cold and warm completion tables differ'
+    send('print -rn -- "$ATUIN_SESSION" > "$TEST_ROOT/session"')
+    expect(READY)
+    session = (root/'session').read_text()
+    assert re.fullmatch('[a-f0-9]{12}7[a-f0-9]{3}[89ab][a-f0-9]{15}', session)
+    assert session not in sessions
+    sessions.add(session)
+    keys = {'^I':'fzf-tab-complete', '^R':'atuin-search-viins', '^T':'fzf-file-widget',
+            '^Gb':'fzf-git-branches-widget', '^[c':'fzf-cd-widget', '^[.':'insert-last-word',
+            '^[[1;2D':'my-cd-back', '^X^P':'shell-palette', '^[p':'shell-projects'}
+    for key, widget in keys.items():
+        verify(f"[[ $(bindkey -M viins '{key}') == *{widget} ]]")
+    verify("[[ $(bindkey -M vicmd '^X^P') == *shell-palette ]]")
+    # Test the live editor after redraw, with a local scratch history stack.
+    send('fc -p; print -s -- "print dots_fixture_completion"; '
+         '_inspect() { print -r -- "${#region_highlight} ${#POSTDISPLAY}" > "$TEST_ROOT/editor"; '
+         'BUFFER=""; zle accept-line }; zle -N _inspect; bindkey "^XQ" _inspect')
+    expect(READY)
+    os.write(fd, b'print dots_fixture')
+    expect(b'completion')
+    os.write(fd, b'\x18Q')
+    expect(READY)
+    colors, suggestion = map(int, (root/'editor').read_text().split())
+    assert colors and suggestion, 'Expected highlighting and a visible autosuggestion'
+    send('fc -P')
+    expect(READY)
+    send('export FZF_DEFAULT_OPTS=--filter=nonexistent_action_42')
+    expect(READY)
+    send('print check_2\x1b[D\x18\x104')
+    expect(b'check_42')
+    expect(READY)
+    send('print expanded_$(printf %s gs\x18 )')
+    expect(b'expanded_gitstatus--short--branch')
+    expect(READY)
+    send('export FZF_DEFAULT_OPTS=--filter=sample')
+    expect(READY)
+    send('print kept\x1bp_buffer')
+    expect(b'kept_buffer')
+    expect(READY)
+    verify('[[ $DOTS_PROBE == yes && $PWD == "$PROJECTS_HOME/sample dir" ]]')
+    send('cd ~')
+    expect(READY)
+    verify('[[ -z $DOTS_PROBE ]]')
+    send(r'unset FZF_DEFAULT_OPTS; zed() { [[ $1 == "$PROJECTS_HOME/sample dir/./a :\$b:2" ]] && print MATCH_$((6*7)) }; cd "$PROJECTS_HOME/sample dir"')
+    expect(READY)
+    send('dev search needle')
+    expect(b'first line')
+    sleep(.8)
+    os.write(fd, b'\r')
+    expect(b'MATCH_42')
+    expect(READY)
+    verify('[[ -s $ZSH_COMPDUMP ]]')
+    sleep(.4)
+    send('exit')
+
+
+for flags in ('-c', '-lc'):
+    subprocess.run(['/bin/zsh', flags, '[[ -n $ZDOTDIR && ! -o interactive && ! -o zle ]]'], check=True)
+with tempfile.TemporaryDirectory() as temp:
+    root = Path(temp).resolve()
+    # Simulate a terminal launched outside another Homebrew shell. Verify that
+    # a cache hit picks up the new caller's environment, even with spaces.
+    for suffix in ('first path', 'second path'):
+        env = dict(os.environ, XDG_CACHE_HOME=temp, INFOPATH=suffix)
+        for name in ('HOMEBREW_PREFIX', 'HOMEBREW_CELLAR', 'HOMEBREW_REPOSITORY'):
+            env.pop(name, None)
+        subprocess.run(['/bin/zsh', '-lc',
+                        '[[ $HOMEBREW_PREFIX == /opt/homebrew && $INFOPATH == /opt/homebrew/share/info:"$1" ]]',
+                        'zsh', suffix], env=env, check=True)
+    assert (root/'zsh/brew.zsh').stat().st_size
+    project = root/'Projects/sample dir'
+    project.mkdir(parents=True)
+    (project/'.mise.toml').write_text('[env]\nDOTS_PROBE = "yes"\n')
+    (project/'a :$b').write_text('first line\nneedle\n')
+    os.environ.update(PROJECTS_HOME=str(project.parent), TEST_ROOT=str(root),
+                      MISE_TRUSTED_CONFIG_PATHS=str(root), MISE_AUTO_INSTALL='0')
+    for flags in ('-il', '-i'):
+        measure(config, root/'cache', flags=flags, check=check)
+        print(flags, 'passed')

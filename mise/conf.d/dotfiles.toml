@@ -7,6 +7,7 @@
 # symlink-each links file by file, so apps can keep their own files alongside.
 
 [dotfiles]
+"~/.config/git/config" = { source = "~/.dotfiles/git/config", mode = "symlink" }
 "~/.zshenv" = { source = "~/.dotfiles/zsh/.zshenv", mode = "symlink" }
 "~/.hushlogin" = { source = "~/.dotfiles/zsh/.hushlogin", mode = "symlink" }
 
@@ -17,7 +18,6 @@
 "~/.config/zsh" = { source = "~/.dotfiles/zsh/config", mode = "symlink-each", exclude = [".DS_Store", ".zcompcache", ".zcompdump*", ".zsh_sessions", ".zsh_history", ".zsh_plugins.zsh", "*.zwc", "*.tns-backup.*", "*.before-*"] }
 
 "~/.config/bat" = { source = "~/.dotfiles/bat", mode = "symlink-each", exclude = [".DS_Store"] }
-"~/.config/brew" = { source = "~/.dotfiles/brew", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/btop" = { source = "~/.dotfiles/btop", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/eza" = { source = "~/.dotfiles/eza", mode = "symlink-each", exclude = [".DS_Store"] }
 # gh writes hosts.yml itself, so it stays a normal file in ~/.config/gh.
@@ -25,22 +25,38 @@
 "~/.config/ghostty" = { source = "~/.dotfiles/ghostty", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/gitlogue" = { source = "~/.dotfiles/gitlogue", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/glow" = { source = "~/.dotfiles/glow", mode = "symlink-each", exclude = [".DS_Store"] }
-"~/.config/karabiner" = { source = "~/.dotfiles/karabiner", mode = "symlink-each", exclude = [".DS_Store"] }
+# Karabiner replaces files on save. Capture edits with dots backup --apply.
+"~/.config/karabiner/karabiner.json" = { source = "~/.dotfiles/karabiner/karabiner.json", mode = "copy" }
 "~/.config/lazygit" = { source = "~/.dotfiles/lazygit", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/neovide" = { source = "~/.dotfiles/neovide", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/nvim" = { source = "~/.dotfiles/nvim", mode = "symlink-each", exclude = [".DS_Store"] }
-"~/.config/p10k" = { source = "~/.dotfiles/p10k", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/serie" = { source = "~/.dotfiles/serie", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/tmux" = { source = "~/.dotfiles/tmux", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/wallpapers" = { source = "~/.dotfiles/wallpapers", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/yazi" = { source = "~/.dotfiles/yazi", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/zed" = { source = "~/.dotfiles/zed", mode = "symlink-each", exclude = [".DS_Store"] }
 
-# tns-* skills in ~/.agents/skills belong to the TNS plugin manager, not this repo.
-"~/.agents" = { source = "~/.dotfiles/agents", mode = "symlink-each", exclude = [".DS_Store"] }
+# Link whole skills. Codex skips individual SKILL.md symlinks.
+"~/.agents/.skill-lock.json" = { source = "~/.dotfiles/agents/.skill-lock.json", mode = "symlink" }
+"~/.codex/AGENTS.md" = { source = "~/.dotfiles/agents/AGENTS.md", mode = "symlink" }
+"~/.claude/CLAUDE.md" = { source = "~/.dotfiles/agents/CLAUDE.md", mode = "symlink" }
+"~/.agents/skills/avoid-ai-writing" = { source = "~/.dotfiles/agents/skills/avoid-ai-writing", mode = "symlink" }
+"~/.claude/skills/avoid-ai-writing" = { source = "~/.dotfiles/agents/skills/avoid-ai-writing", mode = "symlink" }
+"~/.agents/skills/find-docs" = { source = "~/.dotfiles/agents/skills/find-docs", mode = "symlink" }
+"~/.claude/skills/find-docs" = { source = "~/.dotfiles/agents/skills/find-docs", mode = "symlink" }
+"~/.agents/skills/find-skills" = { source = "~/.dotfiles/agents/skills/find-skills", mode = "symlink" }
+"~/.claude/skills/find-skills" = { source = "~/.dotfiles/agents/skills/find-skills", mode = "symlink" }
 
-# Codex rewrites config.toml itself, so it stays a normal file in ~/.codex.
-"~/.codex" = { source = "~/.dotfiles/codex", mode = "symlink-each", exclude = [".DS_Store", ".gitignore", "config.toml"] }
+"~/.agents/skills/dotfiles-maintainer" = { source = "~/.dotfiles/agents/skills/dotfiles-maintainer", mode = "symlink" }
+"~/.claude/skills/dotfiles-maintainer" = { source = "~/.dotfiles/agents/skills/dotfiles-maintainer", mode = "symlink" }
+"~/.agents/skills/repo-health" = { source = "~/.dotfiles/agents/skills/repo-health", mode = "symlink" }
+"~/.claude/skills/repo-health" = { source = "~/.dotfiles/agents/skills/repo-health", mode = "symlink" }
+"~/.agents/skills/dependency-upgrade" = { source = "~/.dotfiles/agents/skills/dependency-upgrade", mode = "symlink" }
+"~/.claude/skills/dependency-upgrade" = { source = "~/.dotfiles/agents/skills/dependency-upgrade", mode = "symlink" }
+"~/.agents/skills/skill-maintainer" = { source = "~/.dotfiles/agents/skills/skill-maintainer", mode = "symlink" }
+"~/.claude/skills/skill-maintainer" = { source = "~/.dotfiles/agents/skills/skill-maintainer", mode = "symlink" }
+"~/.agents/skills/session-handoff" = { source = "~/.dotfiles/agents/skills/session-handoff", mode = "symlink" }
+"~/.claude/skills/session-handoff" = { source = "~/.dotfiles/agents/skills/session-handoff", mode = "symlink" }
 
 # The profile folder name is specific to this Mac; change it on a new one.
 "~/Library/Application Support/zen/Profiles/3m7t1b65.Default (release)" = { source = "~/.dotfiles/zen", mode = "symlink-each", exclude = [".DS_Store"] }

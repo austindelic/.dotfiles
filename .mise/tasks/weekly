@@ -1,0 +1,6 @@
+#!/bin/zsh -ef
+#MISE description="Preview a Monday 9am local health report"
+#USAGE flag "--apply" help="Install the Monday report LaunchAgent"
+flags=(--dry-run)
+if [[ ${usage_apply:-false} == true ]]; then flags=(); fi
+mise -E weekly bootstrap macos launchd-agents apply "${flags[@]}"

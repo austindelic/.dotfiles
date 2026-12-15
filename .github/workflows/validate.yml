@@ -1,0 +1,27 @@
+name: Validate dotfiles
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: macos-15
+    env:
+      MISE_OVERRIDE_CONFIG_FILENAMES: .mise.toml
+      MISE_AUTO_INSTALL: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: brew install mise fd fzf
+      - run: |
+          mise trust .mise.toml
+          mise install --locked prek gitleaks gum fnox
+          mise exec -- prek run --all-files
+          mise exec -- gitleaks git --redact --no-banner
+          mise run test
+          /bin/zsh -f .mise/lib/check-projects.zsh
+          /bin/zsh -f .mise/lib/check-helpers.zsh

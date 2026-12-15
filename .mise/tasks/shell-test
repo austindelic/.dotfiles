@@ -1,0 +1,5 @@
+#!/bin/zsh -ef
+#MISE description="Exercise project fixtures, developer helpers and local interactive Zsh"
+/bin/zsh -f .mise/lib/check-projects.zsh
+/bin/zsh -f .mise/lib/check-helpers.zsh
+exec python3 -B .mise/lib/check-shell.py

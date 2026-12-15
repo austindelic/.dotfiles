@@ -1,0 +1,9 @@
+#!/bin/zsh -ef
+#MISE description="Preview copying app edits back into the repo"
+#USAGE flag "--apply" help="Capture changed copy-mode files without committing them"
+if [[ ${usage_apply:-false} == true ]]; then
+  mise dot add --changed
+  if [[ -d .git || -f .git ]]; then git status --short; fi
+else
+  mise dot add --changed --dry-run
+fi

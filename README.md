@@ -11,20 +11,23 @@ packages and installs the dev tools.
 
 ## New Mac
 
-Install Homebrew, then mise and the GitHub CLI. Sign in to GitHub, because one of
+Install Homebrew, then mise, Git LFS and the GitHub CLI. Sign in to GitHub, because one of
 the dev tools comes from a private repo:
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-/opt/homebrew/bin/brew install mise gh
+/opt/homebrew/bin/brew install mise gh git-lfs
+/opt/homebrew/bin/git-lfs install
 /opt/homebrew/bin/gh auth login
 ```
 
-Clone the repo and add your API keys to `mise/.env`, which is not in git:
+Clone the repo and create an empty local environment file. Leave credentials in Keychain when possible.
 
 ```bash
 git clone https://github.com/austindelic/.dotfiles.git ~/.dotfiles
-cp ~/.dotfiles/mise/.env.example ~/.dotfiles/mise/.env
+git -C ~/.dotfiles lfs pull
+touch ~/.dotfiles/mise/.env
+chmod 600 ~/.dotfiles/mise/.env
 ```
 
 In `mise/conf.d/dotfiles.toml`, change the Zen profile folder to the one on this
@@ -35,9 +38,65 @@ export PATH="/opt/homebrew/bin:$PATH"
 export MISE_CONFIG_DIR=~/.dotfiles/mise
 mise bootstrap --dry-run
 mise bootstrap
+unset MISE_CONFIG_DIR
+cd ~/.dotfiles
+mise trust .mise.toml
+mise install --locked prek gitleaks gum fnox
+mise exec -- prek install
+exec zsh -l
 ```
 
 `MISE_CONFIG_DIR` is only needed the first time, before the links exist.
+
+## Managing this Mac
+
+Run `dots` in Zsh from any directory to list the tasks. In an existing shell,
+load the function once with `source ~/.dotfiles/zsh/config/.zshrc.d/dots.zsh`.
+Outside Zsh, use `mise -C ~/.dotfiles run doctor` or another task name.
+
+| Command | What it does |
+| --- | --- |
+| `dots doctor` | Check bootstrap state, Git LFS files and Zsh syntax. Warn about untracked agent files. |
+| `dots status` | Show Git changes and deployed file drift. |
+| `dots sync` | Preview deploying repo files to this Mac. |
+| `dots backup` | Preview copying app edits back to the repo. |
+| `dots update` | Preview upgrades to mise tools and declared, installed packages. |
+| `dots clean` | Preview pruning unused mise versions and Homebrew cleanup. |
+| `dots audit` | List unlisted formulae, multiple executable paths and stale skill entries. |
+| `dots skills` | Check both sets of links. Add `--verify` to query Codex and Claude directly. |
+| `dots test` | Test file deployment and edit capture in a temporary home without installing tools. |
+| `dots bench` | Measure Zsh prompt, first command, typing, Tab and directory changes in a PTY. |
+| `dots plugins` | Preview pinned Sheldon plugins. Add `--apply` to generate the bundle. |
+| `dots shell-test` | Test interactive shells and isolated developer workflows on a provisioned Mac. |
+| `dots edit` | Open the repo in Zed. |
+| `dots upgrade` | Alias for `dots update`, with identical preview and apply behaviour. |
+| `dots restore` | Preview restoring Karabiner from this checkout. Applying saves the current file first. |
+| `dots report` | Show health, Git status, package audit and disk usage. |
+| `dots weekly` | Preview installing the Monday 9am report LaunchAgent. |
+| `dots menu` | Choose a check or preview interactively with Gum. |
+
+Use Tab for task and flag completion in Zsh.
+Review the preview before adding `--apply` to a command that supports it. Cleanup can remove versions needed by projects mise hasn't seen.
+Package pruning stays manual. Run `dots update --help` for task options.
+
+## Shared agent setup
+
+Edit `agents/AGENTS.md` once for both apps. Codex links it directly and Claude
+imports it through `agents/CLAUDE.md`, alongside the existing home rules.
+
+Keep public skills in `agents/skills/<name>/`. Add one directory link per
+provider in `mise/conf.d/dotfiles.toml`, following the find-docs entries.
+Linking individual SKILL.md files prevents Codex from discovering them.
+Keep plugin-managed skills and app credentials outside this setup.
+
+For private skills use `agents/private/skills/<name>/` and declare the same
+pair of links under `[dotfiles]` in `mise/conf.d/agents.local.toml`. Both
+locations are ignored. Restore them separately from a private backup on a
+new Mac, including any personal home rules. Never commit them here.
+
+Run `dots sync`, then `dots sync --apply`. If a directory already exists,
+compare it and back it up before replacing it. Run `dots skills --verify`
+with both CLIs installed to check discovery without sending a prompt.
 
 ## Day to day
 
@@ -51,14 +110,80 @@ mise bootstrap packages apply             # install any missing packages
 To manage a new app's config, move its folder to `~/.dotfiles/<app>`, add a line
 to `dotfiles.toml` and run `mise dot apply`.
 
-Some apps, such as Karabiner, can replace a link with a normal file when they
-save. `mise dot status` then shows "exists but is not a symlink". Copy the new
-version back here before linking it again, because `--force` discards it:
+Karabiner replaces files when saving, so mise deploys its JSON as a regular
+copy. After changing settings in the app, inspect both sides before syncing.
 
 ```bash
-cp ~/.config/karabiner/karabiner.json ~/.dotfiles/karabiner/
-mise dot apply --force ~/.config/karabiner
+mise dot diff ~/.config/karabiner/karabiner.json
+dots backup
+dots backup --apply
+git -C ~/.dotfiles diff -- karabiner/
 ```
+
+Backup captures changed copy-mode files only. It does not commit, push or
+archive the machine. Edits through symlinks already appear in Git.
 
 Run `mise bootstrap packages prune --dry-run` before any prune: it removes
 formulae that are not in `packages.toml`.
+
+## Local reports and recovery
+
+`dots report --apply` replaces `~/.local/state/dots/latest.txt` atomically.
+`dots weekly --apply` loads a user LaunchAgent that runs it every Monday at
+09:00 local time. The report stays on this Mac and includes paths and skill
+names. It never applies upgrades or cleanup. Check the agent with
+`mise -E weekly bootstrap macos launchd-agents status`. To disable it, run
+`launchctl disable gui/$(id -u)/dev.mise.dots-health` and
+`launchctl bootout gui/$(id -u)/dev.mise.dots-health`.
+
+`dots restore --apply` writes a recovery copy under `~/.local/state/dots/`
+before replacing a changed Karabiner JSON. For symlinks, inspect the Git diff
+and history of the source in this checkout. Restoring a symlink cannot recover
+an older version of its contents.
+
+## Optional profiles
+
+Run these from any directory after bootstrap. The creative profile needs
+GitHub access to the private runtime. Existing local declarations can overlap.
+
+```sh
+mise -E hardware install --dry-run
+mise -E creative install --dry-run
+mise -E finder bootstrap macos defaults apply --dry-run
+```
+
+Remove `--dry-run` to install a selected toolset or enable Finder's path bar,
+status bar and filename extensions. Activate optional tools in a shell with
+`mise -E hardware exec -- veryl --version` or use `MISE_ENV` for the session.
+The shared Git config carries rebase preferences. Keep identity and signing
+in the higher-priority local ~/.gitconfig.
+
+## OpenRouter
+
+`with-openrouter command [args...]` uses fnox to read the login Keychain
+item with service `openrouter` and account matching `id -un`. Create that item
+in Keychain Access if necessary. Verify access without displaying the value
+with `with-openrouter sh -c 'test -n "$OPENROUTER_API_KEY"'`.
+Once verified, remove the corresponding assignment from the ignored
+`mise/.env` and start a fresh login session. Existing assignments there
+remain globally exported until removed. The wrapper never changes stored keys.
+
+## Validation and lockfiles
+
+`mise.lock` pins the four repository tools. `mise/mise.lock` records the
+global development tools from the committed configuration. Both target
+Apple Silicon. Review local tool changes before refreshing with
+`mise lock --global --platform macos-arm64` from this checkout. Check for
+new sidecars and private sources before staging. Use `--bump` deliberately.
+
+Run `mise exec -- prek run --all-files` and `dots test` before sharing.
+The Git hook checks staged content with Gitleaks. CI scans the checkout
+commit and runs the deployment fixture without private profiles or a full
+workstation installation.
+
+## Zsh
+
+Open a new terminal and press **Ctrl-X Ctrl-P** for the action palette.
+Run `palette help` for actions available here, `p help` for project commands
+and `abbr` for snippets. See the [Zsh guide](zsh/README.md) for the full
+keymap, Sheldon setup and rollback, opt-ins, tests and benchmark results.

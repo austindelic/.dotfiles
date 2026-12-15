@@ -1,0 +1,4 @@
+#!/bin/zsh -ef
+#MISE description="Show Git changes and deployed file drift"
+git status --short --branch
+mise dot status

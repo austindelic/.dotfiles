@@ -2,33 +2,36 @@
 #
 # .aliases - Set whatever shell aliases you want.
 #
-function yazi-wrapper() {
-	local tmp="$(mktemp -t "yazi-cwd.XXXXXX")" cwd
-	yazi "$@" --cwd-file="$tmp"
-	IFS= read -r -d '' cwd < "$tmp"
-	[ -n "$cwd" ] && [ "$cwd" != "$PWD" ] && builtin cd -- "$cwd"
-	rm -f -- "$tmp"
+yazi-wrapper() {
+  local tmp cwd
+  tmp=$(mktemp) || return
+  {
+    yazi "$@" --cwd-file="$tmp" || return
+    cwd=$(<"$tmp")
+    if [[ -n $cwd && $cwd != $PWD ]]; then builtin cd -- "$cwd"; fi
+  } always {
+    rm -f -- "$tmp"
+  }
 }
 
-function cproj() {
-  local dir
-  dir=$(fd . ~/Projects -t d -d 1 -x basename {} \
-    | fzf --height=40% --reverse --border --prompt='project> ') || return
+# Run the picker in its own directory so previews resolve relative paths.
+_pick_directory() {
+  local root=$1 label=$2 query=$3 selected
+  shift 3
+  [[ -d $root ]] || { print -u2 "Missing directory: $root"; return 1; }
+  IFS= read -r -d '' selected < <(
+    builtin cd -q -- "$root" || exit 1
+    fd --type d --print0 --strip-cwd-prefix "$@" |
+      fzf --read0 --print0 --height=50% --reverse --border --prompt="$label> " \
+          --query="$query" --preview 'eza -1 --color=always --icons=always -- {}'
+  ) || return 1
+  builtin cd -- "$root/$selected"
+}
+cproj() { _pick_directory "$HOME/Projects" project "$*" --max-depth 1; }
+wproj() { _pick_directory "$HOME/work" work "$*" --max-depth 1; }
+cdf()   { _pick_directory "$PWD" directory "$*"; }
 
-  cd "$HOME/Projects/$dir"
-}
-function wproj() {
-  local dir
-  dir=$(fd . ~/work -t d -d 1 -x basename {} \
-    | fzf --height=40% --reverse --border --prompt='work> ') || return
-
-  cd "$HOME/work/$dir"
-}
-function fkill {   # fkill, or fkill KILL to force
-  local pid
-  pid=$(ps -axo pid,user,command | fzf --header-lines=1 --height 40% --reverse | awk '{print $1}') || return
-  [[ -n $pid ]] && kill -"${1:-TERM}" "$pid"
-}
+fkill() { dev fkill "$@"; }
 
 function mkcd { mkdir -p -- "$1" && builtin cd -- "$1" }
 
@@ -53,7 +56,7 @@ taskwarrior-tui | td – task manager TUI
 lazygit    | lg – git TUI
 zellij     | zj – terminal multiplexer
 y          | y – yazi wrapper (file manager + cd)
-p          | p – project switcher (cproj)
+p          | p – project switcher
 fk         | fk – pick a process and kill
 ghostty    | ghostty – launch Ghostty terminal
 hyperfine  | bench - modern benchmarking tool
@@ -69,7 +72,15 @@ EOF
   echo
 
   case "$action" in
-    r|$'\n') eval "$cmd" ;;
+    r|$'\n')
+      case $cmd in
+        y) yazi-wrapper ;;
+        p) project ;;
+        fk) fkill ;;
+        fd|rg|btop|yazi|eza|bat|dust|duf|procs|xh|doggo|tokei|taskwarrior-tui|lazygit|zellij|ghostty|hyperfine|gping)
+          (( $+commands[$cmd] )) || { print -u2 "Missing tool: $cmd"; return 127; }
+          command "$cmd" ;;
+      esac ;;
     t)       tldr "$cmd" 2>/dev/null || echo "No tldr for $cmd" ;;
     *)       ;;  # quit/do nothing
   esac
@@ -99,7 +110,7 @@ function sourcecddf() {
 # menus
 alias tools='tools_menu'
 alias help='tools'
-alias p='cproj'
+alias p=project
 alias wo='wproj'
 #modern unix:
 # alias cat='bat'
@@ -136,7 +147,6 @@ alias ..='cd ..'
 alias ...='cd ../..'
 alias ....='cd ../../..'
 alias -- -='cd -'            # go back
-alias cdf='cd "$(fd --type d | fzf)"'
 alias ll='eza -lha --icons --group-directories-first'
 alias lt='eza --tree --level=2 --icons'
 alias ltt='eza --tree --level=4 --icons'

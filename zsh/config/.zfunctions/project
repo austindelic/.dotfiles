@@ -1,0 +1,81 @@
+emulate -L zsh
+local root=${PROJECTS_HOME:-$HOME/Projects} work=${WORK_HOME:-$HOME/work}
+local mode=$1 dest name entry dir scope
+local -x PROJECT_INFO=${ZDOTDIR:-$HOME/.dotfiles/zsh/config}/../lib/projects.py
+case $mode in
+  help|-h|--help|new|clone|summary|history|refresh|archive) ;;
+  branch|worktree) [[ $2 == new ]] || (( $+commands[fzf] )) || { print -u2 'Missing fzf'; return 127; } ;;
+  recent|dirty|outdated) (( $+commands[fzf] )) || { print -u2 'Missing fzf'; return 127; } ;;
+  *) (( $+commands[fd] && $+commands[fzf] )) || { print -u2 'Project picker needs fd and fzf'; return 127; } ;;
+esac
+case $mode in
+  help|-h|--help)
+    print 'project [query] | work [query] | recent | dirty | outdated | archive | refresh
+project new NAME | clone URL [NAME] | branch [new NAME] | worktree [new BRANCH [PATH]]
+project summary [--cached] | history [directory|workspace|session|global]'
+    return ;;
+  branch)
+    if [[ $2 == new ]]; then
+      (( $# == 3 )) && git check-ref-format --branch "$3" >/dev/null || return 2
+      git switch -c "$3"
+      return
+    fi
+    name=$(git for-each-ref --format='%(refname:short)' refs/heads |
+      fzf --prompt='branch> ' --preview='git log -6 --oneline --decorate refs/heads/{} --') || return
+    git switch -- "$name"
+    return ;;
+  worktree)
+    if [[ $2 == new ]]; then
+      [[ -n $3 ]] && git check-ref-format --branch "$3" >/dev/null || return 2
+      root=$(git rev-parse --show-toplevel) || return
+      dest=${4:-$root:h/$root:t-${3//\//-}}
+      [[ ! -e $dest && ! -L $dest ]] || { print -u2 'Destination already exists'; return 1; }
+      git worktree add -b "$3" -- "$dest" HEAD && builtin cd -- "$dest"
+    else
+      IFS= read -r -d '' dir < <(
+        git worktree list --porcelain -z |
+          while IFS= read -r -d '' entry; do
+            [[ $entry == 'worktree '* ]] && printf '%s\0' "${entry#worktree }"
+          done | fzf --read0 --print0 --prompt='worktree> ' --preview='git --no-optional-locks -C {} status -sb'
+      ) && builtin cd -- "$dir"
+    fi
+    return ;;
+  new|clone)
+    if [[ $mode == clone ]]; then
+      [[ $2 == (https://*|git@*:*|ssh://*|/*) ]] || { print -u2 'Specify an HTTPS, SSH or absolute local repository URL'; return 2; }
+      name=${3:-${${2:t}%.git}}
+    else
+      name=$2
+    fi
+    [[ -n $name && $name != (.|..|*/*) ]] || { print -u2 'Expected one directory name'; return 2; }
+    dest=$root/$name
+    [[ ! -e $dest && ! -L $dest ]] || { print -u2 'Destination already exists'; return 1; }
+    mkdir -p -- "$root" || return
+    if [[ $mode == new ]]; then mkdir -- "$dest" || return
+    else git clone -- "$2" "$dest" || return; fi
+    builtin cd -- "$dest"
+    return ;;
+  history)
+    scope=${2:-workspace}
+    [[ $scope == (directory|workspace|session|global) ]] || return 2
+    atuin search -i --filter-mode "$scope"
+    return ;;
+  summary)
+    MISE_AUTO_INSTALL=0 python3 "$PROJECT_INFO" summary "$PWD" "$2"
+    return ;;
+  refresh|archive) python3 "$PROJECT_INFO" "$mode" "$root" "$work"; return ;;
+  recent|dirty|outdated)
+    IFS= read -r -d '' dir < <(python3 "$PROJECT_INFO" "$mode" "$root" "$work" |
+      fzf --read0 --print0 --no-sort --prompt="$mode> " --preview='python3 "$PROJECT_INFO" preview {}') &&
+      builtin cd -- "$dir"
+    return ;;
+  work) shift; root=$work ;;
+  jump) shift ;;
+esac
+[[ -d $root ]] || { print -u2 "Missing project root: $root"; return 1; }
+IFS= read -r -d '' dir < <(
+  builtin cd -q -- "$root" || exit 1
+  fd --type d --max-depth 1 --print0 --strip-cwd-prefix |
+    fzf --read0 --print0 --height=70% --reverse --border --prompt='project> ' --query="$*" \
+        --preview='python3 "$PROJECT_INFO" preview {}'
+) && builtin cd -- "$root/$dir"
