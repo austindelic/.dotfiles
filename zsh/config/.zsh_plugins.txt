@@ -14,6 +14,7 @@ belak/zsh-utils path:completion/functions kind:autoload post:compstyle_zshzoo_se
 belak/zsh-utils path:editor
 jeffreytse/zsh-vi-mode pre:'ZVM_INIT_MODE=sourcing'
 aloxaf/fzf-tab  # Remove if you don't use fzf
+junegunn/fzf-git.sh path:fzf-git.sh  # Ctrl-G then b/f/h: branches, files, commits
 
 # History
 belak/zsh-utils path:history
@@ -27,4 +28,3 @@ ohmyzsh/ohmyzsh path:plugins/extract
 # Other Fish-like features
 zdharma-continuum/fast-syntax-highlighting  # Syntax highlighting
 zsh-users/zsh-autosuggestions               # Auto-suggestions
-zsh-users/zsh-history-substring-search      # Up/Down to search history

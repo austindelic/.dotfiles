@@ -37,3 +37,9 @@ unset _rc
 
 # To customize prompt, run `p10k configure` or edit .p10k.zsh.
 [[ ! -f ${ZDOTDIR:-$HOME}/.p10k.zsh ]] || source ${ZDOTDIR:-$HOME}/.p10k.zsh
+# Build completions once, cached. Run `run-compinit -f` to refresh after installing a tool.
+(( $+functions[run-compinit] )) && run-compinit
+# >>> TNS managed setup >>>
+eval "$('/opt/homebrew/bin/brew' shellenv)"
+eval "$('/opt/homebrew/bin/mise' activate zsh)"
+# <<< TNS managed setup <<<

@@ -24,9 +24,13 @@ function wproj() {
 
   cd "$HOME/work/$dir"
 }
-function fkill() {
-    ps aux | fzf --height 40% --reverse | awk '{print $2}' | xargs kill -9
+function fkill {   # fkill, or fkill KILL to force
+  local pid
+  pid=$(ps -axo pid,user,command | fzf --header-lines=1 --height 40% --reverse | awk '{print $1}') || return
+  [[ -n $pid ]] && kill -"${1:-TERM}" "$pid"
 }
+
+function mkcd { mkdir -p -- "$1" && builtin cd -- "$1" }
 
 function tools_menu() {
   local selection cmd action
@@ -44,14 +48,13 @@ duf        | duf – disk free viewer
 procs      | procs – modern ps
 xh         | xh – HTTP client
 doggo     | doggo – dig replacement
-scc        | scc – code counter (cloc)
+tokei      | tokei – code counter
 taskwarrior-tui | td – task manager TUI
 lazygit    | lg – git TUI
 zellij     | zj – terminal multiplexer
 y          | y – yazi wrapper (file manager + cd)
 p          | p – project switcher (cproj)
 fk         | fk – pick a process and kill
-bb         | bb – brew bundle sync
 ghostty    | ghostty – launch Ghostty terminal
 hyperfine  | bench - modern benchmarking tool
 gping      | pingg - ping with a graph gui
@@ -99,12 +102,6 @@ alias help='tools'
 alias p='cproj'
 alias wo='wproj'
 #modern unix:
-alias cd='z'
-alias du='dust'
-alias df='duf'
-alias dig='doggo'
-alias grep='rg'
-alias top='btop'
 # alias cat='bat'
 alias ls='eza --icons --group-directories-first'
 
@@ -114,12 +111,10 @@ alias bench='hyperfine'
 alias fk='fkill'
 alias g=git
 alias vi=vim
-alias bb='brew bundle --file=$HOME/.config/brew/.Brewfile'
 alias b="brew"
 alias lg='lazygit'
 alias gg='lazygit'
 alias cddf='cd ~/.dotfiles'
-alias python='python3'
 alias lua='luajit'
 alias vim='nvim'
 alias nvid='neovide'
@@ -142,7 +137,6 @@ alias ...='cd ../..'
 alias ....='cd ../../..'
 alias -- -='cd -'            # go back
 alias cdf='cd "$(fd --type d | fzf)"'
-alias mkcd='mkdir -p "$1" && cd "$1"'
 alias ll='eza -lha --icons --group-directories-first'
 alias lt='eza --tree --level=2 --icons'
 alias ltt='eza --tree --level=4 --icons'

@@ -9,3 +9,13 @@
 
 # zstyle ':antidote:bundle' file ${ZDOTDIR:-~}/.zplugins.txt
 # zstyle ':antidote:bundle' use-friendly-names 'yes'
+
+# Only take plugin commits at least 14 days old.
+zstyle ':antidote:bundle:*' min-age 14
+
+#
+# Speed
+#
+
+zstyle ':plugin:ez-compinit' 'use-cache' 'yes'
+ZSH_AUTOSUGGEST_MANUAL_REBIND=1

@@ -8,3 +8,14 @@ background-opacity-cells = false
 cursor-text = cell-background
 custom-shader = shaders/cursor_warp.glsl
 macos-icon = xray
+
+# Install Ghostty's terminal definition on servers reached over SSH.
+shell-integration-features = ssh-env,ssh-terminfo
+# Let zsh have Shift+arrows (see zsh/config/.zshrc.d/dirkeys.zsh).
+keybind = shift+arrow_left=unbind
+keybind = shift+arrow_right=unbind
+keybind = shift+arrow_up=unbind
+# Notify when a command over 30 seconds finishes in an unfocused window.
+notify-on-command-finish = unfocused
+notify-on-command-finish-action = no-bell,notify
+notify-on-command-finish-after = 30s
