@@ -1,3 +1,5 @@
 #!/bin/zsh -ef
-#MISE description="Benchmark noninteractive and interactive login shell startup"
-hyperfine --warmup 2 --runs 10 --shell=none 'zsh -c exit' '/usr/bin/script -q /dev/null /bin/zsh -lic exit'
+#MISE description="Measure warm Zsh latency in a PTY, optionally against another config"
+#USAGE flag "--baseline <directory>" help="Trusted ZDOTDIR containing the old .zshrc"
+#USAGE flag "--runs <count>" default="10"
+exec python3 .mise/lib/bench.py "${usage_runs:-10}" "${usage_baseline:-}"

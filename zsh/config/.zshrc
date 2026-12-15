@@ -20,7 +20,14 @@ unset _rc
 # To customize prompt, run `p10k configure` or edit .p10k.zsh.
 [[ ! -f ${ZDOTDIR:-$HOME}/.p10k.zsh ]] || source ${ZDOTDIR:-$HOME}/.p10k.zsh
 # Build completions once, cached. Remove the zcompdump cache and restart to force a refresh.
-(( $+functions[run-compinit] )) && run-compinit
+if (( $+functions[run-compinit] )); then
+  ZSH_COMPDUMP=$XDG_CACHE_HOME/zsh/zcompdump-$ZSH_VERSION
+  if [[ $ZDOTDIR/.zsh_plugins.txt -nt $ZSH_COMPDUMP || $ZDOTDIR/.zstyles -nt $ZSH_COMPDUMP ]]; then
+    run-compinit -f
+  else
+    run-compinit
+  fi
+fi
 # >>> TNS managed setup >>>
 eval "$('/opt/homebrew/bin/brew' shellenv)"
 eval "$('/opt/homebrew/bin/mise' activate zsh)"
