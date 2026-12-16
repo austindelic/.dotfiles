@@ -24,7 +24,9 @@ case $action in
     [[ -f Makefile ]] && rows+=("make · Makefile")
     print -l -- "${rows[@]}"
     if [[ -f package.json ]]; then
-      jq -r '(.scripts // {}) | keys[] | "npm run " + .' package.json
+      local pm=$(python3 "$ZDOTDIR/../lib/projects.py" manager)
+      if [[ $pm == ambiguous ]]; then print 'Conflicting package locks'
+      else jq -r --arg pm "$pm" '(.scripts // {}) | keys[] | $pm + " run " + .' package.json; fi
     fi
     [[ ! -f Cargo.toml ]] || print -l 'cargo check' 'cargo test'
     [[ ! -f pyproject.toml ]] || print 'python -m pytest'
@@ -36,14 +38,25 @@ case $action in
     name=${selected%%$'\t'*}
     [[ -n $name && $name != -* ]] && mise run "$name" "$@" ;;
   search)
-    # fzf shell-quotes {q}. Tab separators preserve colons in filenames.
-    local reload='test -n {q} && rg --smart-case --line-number --no-heading --color never --field-match-separator "\t" -- {q} . || true'
-    selected=$(fzf </dev/null --disabled --query="$*" --delimiter='\t' --prompt='rg> ' \
+    local -x DEV_SCOPE=all DEV_LIB=$ZDOTDIR/../lib/dev.py
+    if [[ $1 == --(tests|src|changed) ]]; then DEV_SCOPE=${1#--}; shift; fi
+    local reload='python3 "$DEV_LIB" matches "$DEV_SCOPE" {q}'
+    selected=$(fzf </dev/null --disabled --query="$*" --delimiter='\t' --with-nth=2.. --prompt="rg ($DEV_SCOPE)> " \
       --bind="start:reload:$reload" --bind="change:reload:sleep 0.08; $reload" \
-      --preview='bat --color=always -n --highlight-line {2} -- {1}' --preview-window='+{2}/2') || return
+      --preview='python3 "$DEV_LIB" preview {1} {2}' --preview-window='+{2}/2') || return
     local file line
     IFS=$'\t' read -r file line text <<< "$selected"
-    [[ -f $file && $line == <-> ]] && zed "$PWD/$file:$line" ;;
+    IFS= read -r -d '' file < <(python3 "$DEV_LIB" open "$file" "$line") && zed "$file" ;;
+  wait) [[ $1 == <1-65535> && ( -z $2 || $2 == <1-600> ) ]] || return 2
+    python3 "$ZDOTDIR/../lib/dev.py" wait "$@" ;;
+  compose)
+    [[ -n $1 ]] || { docker compose config --profiles; return; }
+    [[ $1 != -* ]] && docker compose config --profiles | grep -Fxq -- "$1" || return 2
+    docker compose --profile "$1" config --services || return
+    if [[ $# == 2 && $2 == --apply ]]; then docker compose --profile "$1" up --wait --wait-timeout 120; fi ;;
+  api)
+    [[ $1 == <1-65535> && $2 == (health|status|version) ]] || return 2
+    NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 xh --ignore-stdin --timeout 5 --body GET "http://127.0.0.1:$1/$2" | jq 'with_entries(select(.key=="status" or .key=="version" or .key=="ok"))' ;;
   ports)
     [[ -z $1 || ( $1 == <1-65535> && $# == 1 ) ]] || return 2
     lsof -nP "-iTCP${1:+:$1}" -sTCP:LISTEN ;;
@@ -97,20 +110,30 @@ PY
       elif [[ -n ${seen[$item:A]} ]]; then print -r -- "Duplicate: $item"
       else seen[$item:A]=1; print -r -- "OK: $item"; fi
     done ;;
-  scratch) dir=$(mktemp -d) && builtin cd -- "$dir" && pwd ;;
+  scratch)
+    if [[ $1 == (list|keep) ]]; then python3 "$ZDOTDIR/../lib/dev.py" scratch "$@"
+    else dir=$(python3 "$ZDOTDIR/../lib/dev.py" scratch "$@") && builtin cd -- "$dir" && pwd; fi ;;
   serve)
     port=${1:-8000}
     [[ $port == <1-65535> ]] || return 2
     python3 -m http.server --bind 127.0.0.1 "$port" ;;
   retry)
     [[ $1 == <1-100> && $# -gt 1 ]] || { print -u2 'Usage: retry COUNT COMMAND [ARGS...]'; return 2; }
-    local n=$1 result
+    local n=$1 result delay=1
     shift
+    if [[ $1 == --timeout ]]; then
+      [[ $2 == <1-3600> && $# -gt 2 ]] || return 2
+      local limit=$2
+      shift 2
+      set -- python3 "$ZDOTDIR/../lib/dev.py" timeout "$limit" "$@"
+    fi
     while true; do
       "$@" && return 0
       result=$?
       (( --n )) || return $result
-      sleep 1
+      (( result < 128 )) || return $result
+      sleep "$delay" || return
+      (( delay < 8 )) && (( delay *= 2 ))
     done ;;
   notify)
     osascript - "$*" <<'APPLESCRIPT'

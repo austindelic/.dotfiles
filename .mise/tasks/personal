@@ -1,0 +1,6 @@
+#!/bin/zsh -ef
+#MISE description="Seed missing app settings and protect local overrides"
+#USAGE flag "--apply" help="Write private settings"
+#USAGE flag "--capture" help="Record live Zed differences outside Git"
+#USAGE flag "--render" help="Render defaults plus the saved overlay after backing up the current file"
+exec python3 .mise/lib/personal.py

@@ -1,0 +1,55 @@
+# Run in a subshell so a failed validation or nested picker cannot change cwd.
+() (
+  emulate -L zsh
+  local preview=0 resume=0 mode=edit dir task tool pane=pane layout name extra
+  while [[ $1 == --* || $1 == -h ]]; do
+    case $1 in
+      --preview) preview=1 ;;
+      --resume) resume=1 ;;
+      --layout) mode=$2; shift ;;
+      --help|-h) print 'workspace [--preview] [--resume] [--layout edit|watch|media] [directory [task [second-task]]]'; return ;;
+      *) return 2 ;;
+    esac
+    shift
+  done
+  dir=$1 task=$2 extra=$3
+  (( $# <= 3 )) && [[ $mode == (edit|watch|media) ]] || return 2
+  [[ $mode == edit && -z $extra || $mode != edit && -n $task && -n $extra ]] || return 2
+  for tool in zellij zed jq; do
+    whence -p "$tool" >/dev/null || (( $+functions[$tool] )) || { print -u2 "Missing $tool"; return 127; }
+  done
+  if [[ -n $dir ]]; then builtin cd -q -P -- "$dir" || return
+  else project || return; fi
+  name="${${PWD:t}//[^A-Za-z0-9_-]/-}"
+  name="${name[1,24]}-$(print -rn -- "$PWD" | shasum -a 256 | cut -c1-10)"
+  local catalog item
+  if [[ -n $task ]]; then
+    catalog=$(MISE_AUTO_INSTALL=0 mise tasks ls --no-global --json) || return
+    pane=''
+    for item in "$task" "$extra"; do
+      [[ -n $item ]] || continue
+      [[ $item != -* ]] && jq -e --arg name "$item" 'any(.[]; .name == $name)' <<< "$catalog" >/dev/null || {
+        print -u2 'Select a declared project task.'; return 2
+      }
+      pane+='pane command="mise" { args "run" '$(jq -Rn --arg task "$item" '$task')'; }'$'\n'
+    done
+  fi
+  layout='layout cwd='$(jq -Rn --arg dir "$PWD" '$dir')' {
+    pane split_direction="vertical" {
+      pane focus=true
+      '$pane'
+    }
+  }'
+  if (( preview )); then print -r -- "$name ($mode) $layout"; return; fi
+  local -a options
+  if [[ -z $ZELLIJ ]]; then
+    if zellij list-sessions -ns 2>/dev/null | grep -Fxq -- "$name"; then
+      if (( resume )); then zellij attach "$name"; return; fi
+      options=(--session "$name")
+    else
+      options=(options --session-name "$name")
+    fi
+  fi
+  zed "$PWD" || { print -u2 'Zed launch failed'; return 1; }
+  zellij --layout-string "$layout" "$options[@]" || { print -u2 'Zellij failed after opening Zed'; return 1; }
+) "$@"

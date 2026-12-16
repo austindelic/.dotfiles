@@ -1,15 +1,23 @@
 #!/bin/zsh -ef
 #MISE description="Review or generate the pinned Sheldon plugin bundle"
 #USAGE flag "--apply" help="Install the declared revisions and replace the generated init script"
+#USAGE flag "--verify" help="Check installed revisions and changes"
+#USAGE flag "--rollback" help="Select the previous matching generation"
+if [[ ${usage_rollback:-false} == true ]]; then exec python3 .mise/lib/plugins.py rollback; fi
+if [[ ${usage_verify:-false} == true ]]; then exec python3 .mise/lib/plugins.py verify; fi
 manifest=$PWD/zsh/plugins.toml
-data=$HOME/.local/share/dots/sheldon
+data=$HOME/.local/share/dots/active
 if [[ ${usage_apply:-false} != true ]]; then
   grep -E '^(github|rev) =' "$manifest"
   print "Bundle: $data/init.zsh"
   exit 0
 fi
 umask 077
-mkdir -p "$data"
+mkdir -p "$data:h/generations"
+old=${data:A}
+[[ -d $old ]] || old=$data:h/sheldon
+data=$(mktemp -d "$data:h/generations/bundle.XXXXXXXX")
+if [[ -d $old/repos ]]; then cp -R "$old/repos" "$data/"; fi
 tmp=$(mktemp "$data/init.XXXXXX")
 trap 'rm -f -- "$tmp"' EXIT
 # Validate all pinned checkouts before loading any plugin. Keep the guard in
@@ -20,6 +28,8 @@ while IFS='"' read -r key repo rest; do
 done < "$manifest" > "$tmp"
 print 'source "$ZDOTDIR/.zvm-init.zsh"' >> "$tmp"
 mise exec sheldon@0.8.6 -- sheldon --config-file "$manifest" --data-dir "$data" source --relock >> "$tmp"
+python3 .mise/lib/plugins.py verify "$data"
+sed -i '' "s|\\\$HOME/.local/share/dots/sheldon/|$data/|g" "$tmp"
 grep -q 'powerlevel10k.zsh-theme' "$tmp"
 print 'return 0' >> "$tmp"
 /bin/zsh -fn "$tmp"
@@ -54,3 +64,4 @@ index=$data/comp-$ZSH_VERSION
 mv -f "$tmp" "$data/init.zsh"
 mv -f "$stage/dump.inputs" "$index.inputs"
 mv -f "$stage/dump" "$index"
+python3 .mise/lib/plugins.py publish "$data"

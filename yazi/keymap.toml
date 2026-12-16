@@ -1,0 +1,14 @@
+[[mgr.prepend_keymap]]
+on = ["g", "Z"]
+run = '''shell -- zed "$@"'''
+desc = "Open selected paths in Zed"
+
+[[mgr.prepend_keymap]]
+on = ["g", "Y"]
+run = '''shell -- for f in "$@"; do printf '%s\n' "${f#"$PWD"/}"; done | pbcopy'''
+desc = "Copy relative paths"
+
+[[mgr.prepend_keymap]]
+on = ["g", "M"]
+run = '''shell --block -- for f in "$@"; do mise -C "$HOME/.dotfiles" run media sheet "$f" || break; done'''
+desc = "Preview contact sheets for selected clips"

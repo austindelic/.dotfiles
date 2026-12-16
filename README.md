@@ -7,7 +7,10 @@ packages and installs the dev tools.
 | --------------------------- | ----------------------------------------- |
 | `mise/conf.d/dotfiles.toml` | Which files are linked where              |
 | `mise/conf.d/packages.toml` | Homebrew formulae, apps and fonts (macOS) |
-| `mise/config.toml`          | Dev tools, environment and settings       |
+| `mise/config.toml`          | Core tools, profile includes and settings       |
+
+Read the [workstation guide](docs/workstation.md) for a public minimal install,
+private settings, recovery, editor shortcuts, media and SDK checks.
 
 ## New Mac
 
@@ -42,6 +45,8 @@ cd ~/.dotfiles
 mise trust .mise.toml
 mise install --locked prek gitleaks gum fnox
 mise exec -- prek install
+mise run personal --apply
+mise run editors --apply
 mise run plugins --apply
 exec zsh -l
 ```
@@ -81,13 +86,19 @@ Outside Zsh, use `mise -C ~/.dotfiles run doctor` or another task name.
 
 | Command | What it does |
 | --- | --- |
-| `dots doctor` | Check bootstrap state, Git LFS files and Zsh syntax. Warn about untracked agent files. |
+| `dots doctor` | Check bootstrap state, tool requests against locks, npm sidecars, Git LFS and Zsh syntax. |
+| `dots readiness` | Check prerequisites, list machine-only paths and test a temporary deployment from HEAD. |
+| `dots why node` | Show PATH order, the mise provider, source and version lock for the calling project. |
+| `dots find [text]` | Search tracked settings and shortcuts. Omit text to open fzf. |
+| `dots maintain` | Run the health report and open a menu of checks and previews. |
+| `dots snapshot` | Preview an archive of tracked working files. Add `--apply` to save it. |
+| `dots profile` | Show Zsh function timings for startup, a command and two directory changes. |
 | `dots status` | Show Git changes and deployed file drift. |
 | `dots sync` | Preview deploying repo files to this Mac. |
 | `dots backup` | Preview copying app edits back to the repo. |
 | `dots update` | Preview upgrades to mise tools and declared, installed packages. |
 | `dots clean` | Preview pruning unused mise versions and Homebrew cleanup. |
-| `dots audit` | List unlisted formulae, multiple executable paths and stale skill entries. |
+| `dots audit` | Classify formula renames and runtime dependencies, distinguish shims and show stale skill records. |
 | `dots skills` | Check both sets of links. Add `--verify` to query Codex and Claude directly. |
 | `dots test` | Test file deployment and edit capture in a temporary home without installing tools. |
 | `dots bench` | Measure Zsh prompt, first command, typing, Tab and directory changes in a PTY. |
@@ -166,14 +177,35 @@ before replacing a changed Karabiner JSON. For symlinks, inspect the Git diff
 and history of the source in this checkout. Restoring a symlink cannot recover
 an older version of its contents.
 
-## Optional profiles
+### Recovery snapshots
 
-Run these from any directory after bootstrap. The creative profile needs
-GitHub access to the private runtime. Existing local declarations can overlap.
+`dots update --apply` saves a snapshot before upgrading. The archive lives
+under `$XDG_STATE_HOME/dots/snapshots` (default `~/.local/state/dots/snapshots`).
+It includes current tracked files, including edits. Deleted, ignored and
+untracked files, installed packages and live app copies are outside its scope.
+Keep it private. Extract into a new directory and compare before restoring
+individual files. Archives are retained until you remove them.
+
+```sh
+dots snapshot --list
+dots snapshot --recover "$archive_basename"
+dots snapshot --recover "$archive_basename" --apply
+```
+
+## Tool profiles
+
+The default workstation includes systems (Rust, Clang, Zig and Odin),
+creative (FFmpeg, Typst and the private runtime), AI (Ollama and CLIs)
+and mobile (Java and Mirroir). Each tool has one declaration. Hardware
+remains opt-in. To make a group optional, remove its include from
+`mise/config.toml`, refresh the global lock and enable it with `mise -E NAME`.
+The systems profile also supplies the compiler and SDK variables. The
+creative runtime requires GitHub access.
+
+Run these from any directory after bootstrap.
 
 ```sh
 mise -E hardware install --dry-run
-mise -E creative install --dry-run
 mise -E finder bootstrap macos defaults apply --dry-run
 ```
 
@@ -202,9 +234,11 @@ Apple Silicon. Review local tool changes before refreshing with
 new sidecars and private sources before staging. Use `--bump` deliberately.
 
 Run `mise exec -- prek run --all-files` and `dots test` before sharing.
-The Git hook checks staged content with Gitleaks. CI scans the checkout
-commit and runs the deployment fixture without private profiles or a full
-workstation installation.
+The Git hook checks staged content with Gitleaks and rejects private Zed settings.
+CI scans the proposed commit range when it has a base and scans the checkout
+otherwise. It runs isolated deployment and portable shell tests. Review
+changed npm sidecars before refreshing the independent checksums with
+`git ls-files mise/.mise/locks | xargs shasum -a 256 > .mise/sidecars.sha256`.
 
 ## Zsh
 

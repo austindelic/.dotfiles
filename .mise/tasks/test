@@ -1,6 +1,8 @@
 #!/bin/zsh -ef
 #MISE description="Test deployment and app edit capture in a temporary home"
+#USAGE flag "--head" help="Test committed files instead of the current working copies"
 set -o pipefail
+python3 -B .mise/lib/check-recovery.py
 # An accidental force-add would otherwise copy private state into the fixture.
 ignored=$(git ls-files --cached --ignored --exclude-per-directory=.gitignore)
 if [[ -n $ignored ]]; then
@@ -13,13 +15,24 @@ trap 'rm -rf -- "$home"' EXIT
 repo=$home/.dotfiles
 mkdir "$repo"
 
-# Copy the working versions of tracked files, without .env, local state or Git.
-git ls-files -z | while IFS= read -r -d '' file; do
-  if [[ -e $file || -L $file ]]; then
-    printf '%s\0' "$file"
-  fi
-done | tar -cf - --null -T - | tar -xf - -C "$repo"
-cp "$repo/mise/.env.example" "$repo/mise/.env"
+if [[ ${usage_head:-false} == true ]]; then
+  git archive HEAD | tar -xf - -C "$repo"
+else
+  # Copy the working versions of tracked files, without .env, local state or Git.
+  git ls-files -z | while IFS= read -r -d '' file; do
+    if [[ -e $file || -L $file ]]; then
+      printf '%s\0' "$file"
+    fi
+  done | tar -cf - --null -T - | tar -xf - -C "$repo"
+fi
+(cd "$repo" && python3 .mise/lib/health.py locks && usage_test=true .mise/tasks/profiles)
+(cd "$repo" && HOME="$home" usage_apply=true python3 .mise/lib/personal.py)
+[[ -f $home/.config/zed/settings.json && ! -L $home/.config/zed/settings.json ]]
+[[ -f $home/.config/atuin/config.toml && -f $home/.config/zellij/config.kdl ]]
+print 'local' > "$home/.config/zed/settings.json"
+(cd "$repo" && HOME="$home" usage_apply=true python3 .mise/lib/personal.py)
+grep -qx local "$home/.config/zed/settings.json"
+[[ $(stat -f %Lp "$repo/mise/.env") == 600 ]]
 # Exercise file deployment without provisioning real tools or credentials.
 rm -f "$repo/.mise.toml" "$repo/mise.lock" "$repo/mise/mise.lock"
 print '[settings]\nexperimental = true' > "$repo/mise/config.toml"
@@ -32,7 +45,10 @@ isolated() {
     MISE_OFFLINE=1 "$@"
 }
 cd "$home"
+isolated env MISE_CONFIG_DIR="$repo/mise" mise -q dot apply "$home/.config/mise" >/dev/null
+[[ -L .config/mise/.env ]]
 isolated env MISE_CONFIG_DIR="$repo/mise" mise -q dot apply >/dev/null
+grep -qx local .config/zed/settings.json
 isolated mise dot status --json | jq -e '.files | length > 0 and all(.state == "applied")' >/dev/null
 for file in .config/{gh/hosts.yml,nvim/debug.log,mise/config.toml.before-test,zsh/.zcompdump,zsh/.zshrc.zwc.old}; do
   if [[ -e $file || -L $file ]]; then
@@ -41,6 +57,18 @@ for file in .config/{gh/hosts.yml,nvim/debug.log,mise/config.toml.before-test,zs
   fi
 done
 [[ ! -d "Library/Application Support/zen/Profiles" ]]
+# A fresh shell with no generated bundle must still offer the repair task.
+isolated /bin/zsh -fc 'source ~/.zshenv; source "$ZDOTDIR/.zshrc"; (( $+functions[dots] )) && [[ -z $_plugin_loader ]]' 2>"$home/recovery"
+grep -q 'dots plugins --apply' "$home/recovery"
+bundle=$home/.local/share/dots/sheldon
+mkdir -p "$bundle"
+print '[[ -d $HOME/missing-checkout ]] || return 1' > "$bundle/init.zsh"
+print 'partial' > "$bundle/highlight.zsh"
+for variant in missing stale; do
+  if [[ $variant == stale ]]; then touch -t 200001010000 "$bundle/init.zsh"; fi
+  isolated /bin/zsh -fc 'source ~/.zshenv; source "$ZDOTDIR/.zshrc"; (( $+functions[dots] )) && [[ -z $_plugin_loader && -n $PROMPT ]]' 2>"$home/recovery"
+  grep -q 'dots plugins --apply' "$home/recovery"
+done
 [[ -L .config/nvim/init.lua && -L .config/nvim/lua/config/keymaps.lua ]]
 [[ -L .zshenv && -L .config/zsh/.zshrc.d/dots.zsh && -L .config/mise/.env ]]
 [[ -f .agents/skills/find-docs/SKILL.md && ! -e .codex/config.toml ]]
@@ -59,6 +87,8 @@ app=.config/karabiner/karabiner.json
 source_file=$repo/karabiner/karabiner.json
 [[ -f $app && ! -L $app ]]
 print '{}' > "$app"
+if (cd "$repo" && isolated env usage_apply=true .mise/tasks/sync); then exit 1; fi
+grep -qx '{}' "$app"
 isolated /bin/zsh -fc 'source .config/zsh/.zshrc.d/dots.zsh; dots backup'
 if cmp -s "$app" "$source_file"; then
   print -u2 "Backup preview modified its source"

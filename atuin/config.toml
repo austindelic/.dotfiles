@@ -1,0 +1,6 @@
+filter_mode = "global"
+filter_mode_shell_up_key_binding = "session"
+inline_height = 20
+inline_height_shell_up_key_binding = 10
+enter_accept = true
+keymap_mode = "auto"

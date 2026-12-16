@@ -1,8 +1,9 @@
 # Keep Graphviz's dot command available.
 dots() {
+  if [[ $1 == why && $2 == [a-zA-Z0-9_]* ]]; then whence -w -- "$2" || :; fi
   case ${1:-} in
     ''|help|-h|--help) mise -C "$HOME/.dotfiles" tasks ls --no-global ;;
-    *) mise -C "$HOME/.dotfiles" run "$@" ;;
+    *) DOTS_CALLER=$PWD DOTS_CALLER_PATH=$PATH mise -C "$HOME/.dotfiles" run "$@" ;;
   esac
 }
 

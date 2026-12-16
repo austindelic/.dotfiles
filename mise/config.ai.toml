@@ -1,0 +1,4 @@
+[tools]
+ollama = "latest"
+"cargo:voxquant" = "latest"
+"npm:@deepseek-ai/dsh" = "latest"

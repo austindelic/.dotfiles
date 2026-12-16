@@ -1,0 +1,6 @@
+#!/bin/zsh -ef
+#MISE description="Preview a private archive of tracked working files before maintenance"
+#USAGE flag "--apply" help="Write a local archive, excluding ignored and untracked files"
+#USAGE flag "--recover <file>" help="Verify and compare by archive basename, extract into a fresh directory with --apply"
+#USAGE flag "--list" help="Review storage and retention"
+exec python3 .mise/lib/snapshot.py

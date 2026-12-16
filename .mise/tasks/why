@@ -1,0 +1,4 @@
+#!/bin/zsh -ef
+#MISE description="Explain executable selection and mise version in the calling directory"
+#USAGE arg "<tool>" help="Executable name"
+exec python3 .mise/lib/health.py why "$usage_tool"

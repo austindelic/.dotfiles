@@ -85,23 +85,6 @@
   "language_models": {
     "openai_compatible": {}
   },
-  "ssh_connections": [
-    {
-      "host": "100.115.189.19",
-      "username": "adelic",
-      "args": [],
-      "projects": []
-    },
-    {
-      "host": "100.124.155.112",
-      "args": [],
-      "projects": [
-        {
-          "paths": ["/home/adelic/homelab/./"]
-        }
-      ]
-    }
-  ],
   "agent": {
     "commit_message_model": {
       "provider": "openrouter",

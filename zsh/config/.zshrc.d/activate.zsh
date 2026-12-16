@@ -1,15 +1,16 @@
-export PATH="/opt/homebrew/bin:$PATH"
-export PATH="/opt/still/bin:$PATH"
-export PATH="$HOME/.cargo/bin:$PATH"
-export PATH="$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin:$PATH"
-export PATH="/opt/homebrew/opt/ccache/libexec:$PATH"
+path=($HOME/.cargo/bin(N-/) /opt/still/bin(N-/) /opt/homebrew/bin(N-/) $path)
 export HOMEBREW_NO_ENV_HINTS=1
+
+# LLVM names these commands clang and clang++, rather than cc and c++.
+alias cc='"${CC:-clang}"'
+alias c++='"${CXX:-clang++}"'
 # Cache only Homebrew-generated shell code. Atuin still creates a new session
 # when the script is sourced. Rebuild after a brew upgrade or config edit.
 _load_shell_init() {
   local tool=$1 bin=${commands[$1]} tmp
   [[ -n $bin ]] || return 1
   local cache=$XDG_CACHE_HOME/zsh/$tool-${bin:A:h:h:t}.zsh
+  if [[ $tool == zoxide && -n $_ZO_RESOLVE_SYMLINKS ]]; then cache=${cache:r}-physical.zsh; fi
   if [[ $bin == /opt/homebrew/bin/* ]]; then
     if [[ -s $cache && $cache -nt $bin && $cache -nt $ZDOTDIR/.zshrc.d/activate.zsh &&
           ! $XDG_CONFIG_HOME/$tool/config.toml -nt $cache ]]; then
@@ -27,14 +28,20 @@ _load_shell_init() {
   eval "$("$bin" init zsh)"
 }
 _load_shell_init zoxide
+# Record logical paths without waiting for a subprocess on each cd. Leave
+# zoxide's physical path mode and nonstandard initializers alone.
+if [[ $functions[__zoxide_pwd] == *'pwd -L'* && $functions[__zoxide_hook] == *'zoxide add --'* ]]; then
+  __zoxide_hook() { command zoxide add -- "$PWD" </dev/null >/dev/null &! }
+fi
 export EDITOR="zed --wait"
 export STU_ROOT_DIR="$HOME/.config/stu"
 export GPG_TTY=$TTY
 export VCPKG_ROOT=~/.vcpkg
-export ANDROID_HOME="$HOME/Library/Android/sdk"
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
-export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+path=("$ANDROID_HOME"/{emulator,platform-tools,cmdline-tools/latest/bin}(N-/) $path)
 HISTFILE="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/history"
+[[ -d $HISTFILE:h ]] || mkdir -p -m 700 "$HISTFILE:h"
 HISTSIZE=120000
 SAVEHIST=100000
 setopt HIST_IGNORE_SPACE HIST_REDUCE_BLANKS HIST_FCNTL_LOCK

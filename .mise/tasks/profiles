@@ -1,0 +1,55 @@
+#!/bin/zsh -ef
+#MISE description="Inspect profiles or prepare a fresh Mac without private tools"
+#USAGE flag "--minimal" help="Generate a public core profile"
+#USAGE flag "--apply" help="Create the minimal configuration only in an empty location"
+#USAGE flag "--test" help="Resolve both profiles offline without local overrides"
+set -o pipefail
+umask 077
+minimal() {
+  local dest=$1
+  mkdir -p "$dest/conf.d"
+  { print '[tools]'
+    grep -E '^(python|node|uv) =' mise/config.toml
+    print '\n[settings]\nexperimental = true'
+  } > "$dest/config.toml"
+  { print '[bootstrap.packages]'
+    grep -E '^"brew:(atuin|bat|eza|fd|fzf|gh|git|git-lfs|neovim|ripgrep|yazi|zellij|zoxide)"' mise/conf.d/packages.toml
+  } > "$dest/conf.d/packages.toml"
+  { print '[dotfiles]'
+    grep -E '^"~/(.config/(git/config|zsh|bat|eza|nvim|yazi)|.zshenv|.hushlogin)"' mise/conf.d/dotfiles.toml
+  } > "$dest/conf.d/dotfiles.toml"
+  cp mise/mise.lock "$dest/"
+}
+if [[ ${usage_test:-false} == true ]]; then
+  tmp=$(mktemp -d)
+  trap 'rm -rf -- "$tmp"' EXIT
+  minimal "$tmp/core/.config/mise"
+  mkdir -p "$tmp/full/.config/mise"
+  cp mise/config*.toml "$tmp/full/.config/mise/"
+  touch "$tmp/full/.config/mise/.env"
+  for group in full core; do
+    home=$tmp/$group
+    (cd "$home" && env -i HOME="$home" PATH="/opt/homebrew/bin:/usr/bin:/bin" MISE_OFFLINE=1 MISE_AUTO_INSTALL=0 \
+      mise config ls --json) | jq -r '.[].tools[]' | LC_ALL=C sort > "$tmp/$group.txt"
+    diff -u ".mise/$group.txt" "$tmp/$group.txt"
+    print "$group requests match"
+  done
+elif [[ ${usage_minimal:-false} == true ]]; then
+  tmp=$(mktemp -d)
+  trap 'rm -rf -- "$tmp"' EXIT
+  minimal "$tmp"
+  cat "$tmp/config.toml" "$tmp/conf.d/"*.toml
+  if [[ ${usage_apply:-false} == true ]]; then
+    dest=$HOME/.config/mise
+    [[ ! -e $dest && ! -L $dest ]] || { print -u2 'Existing mise setup. No change.'; exit 1; }
+    mkdir -p "$HOME/.config"
+    mkdir "$dest"
+    cp -R "$tmp/." "$dest"
+    print 'Review with mise bootstrap --dry-run from your home directory.'
+  fi
+else
+  print 'Active global requests'
+  mise config ls --json | jq -r '.[] | select(.tools|length>0) | [.path, (.tools|join(", "))] | @tsv'
+  print 'Default includes (creative needs GitHub access), hardware is opt-in'
+  grep '^include' mise/config.toml
+fi

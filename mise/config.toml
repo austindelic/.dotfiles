@@ -1,27 +1,29 @@
+# Keep the full workstation active. Remove an include to make that profile opt-in.
+include = ["config.systems.toml", "config.creative.toml", "config.ai.toml", "config.mobile.toml"]
+
 [env]
 _.file = "~/.config/mise/.env"
 
 [tools]
-"cargo:cargo-nextest" = "0.9.148"
-typst = "0.15.1"
-"cargo:typst-live" = "latest"
 bun = "latest"
 python = "3.13"
-node = "24"
+node = "latest"
 uv = "latest"
 luajit = "latest"
-clang = "latest"
 go = "latest"
+"go:github.com/zdyxry/tokui" = "latest"
 dotnet = "latest"
 "github:railwayapp/railpack" = "latest"
-zig = "latest"
-java = "latest"
-ollama = "latest"
-"cargo:voxquant" = "latest"
-"github:zeux/meshoptimizer" = "latest"
 pkl = "latest"
+powershell = "latest"
+"github:denoland/celld" = "latest"
+
 [settings]
 experimental = true
+minimum_release_age_excludes = ["npm:@deepseek-ai/dsh"]
+
+[settings.github]
+credential_command = "gh auth token --hostname github.com"
 
 # `mise dot add` and `mise bootstrap packages use -g` write to these files.
 [settings.write_targets]

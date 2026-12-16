@@ -1,0 +1,50 @@
+#!/bin/zsh -ef
+#MISE description="Test local history, Git conflict reuse and optional public locked downloads in disposable homes"
+#USAGE flag "--locked" help="Download the four public repository utilities into temporary storage"
+tmp=$(mktemp -d)
+tmp=${tmp:A}
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir "$tmp/history" "$tmp/tools" "$tmp/reuse"
+cp .mise.toml mise.lock "$tmp/tools/"
+isolated() {
+  env -i HOME="$PWD" USER="$USER" PATH=/opt/homebrew/bin:/usr/bin:/bin MISE_AUTO_INSTALL=0 MISE_EXPERIMENTAL=1 \
+    GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null MISE_TRUSTED_CONFIG_PATHS="$PWD" "$@"
+}
+(cd "$tmp/history"
+isolated /bin/zsh -efc '
+  export MISE_OFFLINE=1
+  print first > sample
+  mise dot track sample
+  print next > sample
+  mise dot save sample
+  mise dot rollback --yes sample
+  grep -qx first sample
+  mise dot undo --yes
+  grep -qx next sample')
+(cd "$tmp/reuse"
+isolated /bin/zsh -efc '
+  git init -q -b main
+  git config user.email test@example.invalid
+  git config user.name fixture
+  git config rerere.enabled true
+  git config rerere.autoupdate false
+  print initial > file
+  git add file
+  git commit -qm initial
+  git switch -qc side
+  print side > file
+  git commit -qam side
+  git switch -q main
+  print main > file
+  git commit -qam main
+  if git merge side; then exit 1; fi
+  print resolved > file
+  git rerere
+  git merge --abort
+  if git merge side; then exit 1; fi
+  grep -qx resolved file
+  [[ -n $(git ls-files -u) ]]')
+if [[ ${usage_locked:-false} == true ]]; then
+  (cd "$tmp/tools"; isolated mise install --locked prek gitleaks gum fnox)
+fi
+print 'Isolated drills passed'

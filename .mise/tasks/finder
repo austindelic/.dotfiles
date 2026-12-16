@@ -1,0 +1,5 @@
+#!/bin/zsh -ef
+#MISE description="Preview Finder preferences or undo a previous change"
+#USAGE flag "--undo" help="Restore old values, including absent keys"
+#USAGE flag "--apply" help="Record and set preferences or restore a saved copy"
+exec python3 .mise/lib/finder.py

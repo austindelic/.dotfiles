@@ -2,15 +2,17 @@ emulate -L zsh
 local root=${PROJECTS_HOME:-$HOME/Projects} work=${WORK_HOME:-$HOME/work}
 local mode=$1 dest name entry dir scope
 local -x PROJECT_INFO=${ZDOTDIR:-$HOME/.dotfiles/zsh/config}/../lib/projects.py
+local -a roots=("$root" "$work" "${(@s.:.)PROJECT_ROOTS}")
+roots=("${(@)roots:#}")
 case $mode in
-  help|-h|--help|new|clone|summary|history|refresh|archive) ;;
+  help|-h|--help|new|clone|summary|history|refresh|archive|fetch|reviews|resume) ;;
   branch|worktree) [[ $2 == new ]] || (( $+commands[fzf] )) || { print -u2 'Missing fzf'; return 127; } ;;
   recent|dirty|outdated) (( $+commands[fzf] )) || { print -u2 'Missing fzf'; return 127; } ;;
   *) (( $+commands[fd] && $+commands[fzf] )) || { print -u2 'Project picker needs fd and fzf'; return 127; } ;;
 esac
 case $mode in
   help|-h|--help)
-    print 'project [query] | work [query] | recent | dirty | outdated | archive | refresh
+    print 'project [query] | work [query] | recent | dirty | outdated | archive | refresh [--full] | reviews | fetch [--apply] | resume
 project new NAME | clone URL [NAME] | branch [new NAME] | worktree [new BRANCH [PATH]]
 project summary [--cached] | history [directory|workspace|session|global]'
     return ;;
@@ -63,11 +65,18 @@ project summary [--cached] | history [directory|workspace|session|global]'
   summary)
     MISE_AUTO_INSTALL=0 python3 "$PROJECT_INFO" summary "$PWD" "$2"
     return ;;
-  refresh|archive) python3 "$PROJECT_INFO" "$mode" "$root" "$work"; return ;;
+  fetch) [[ $2 == --apply ]] || { print 'Preview git fetch in current checkout. Use project fetch --apply'; return; }
+    git fetch && project refresh; return ;;
+  reviews) python3 "$PROJECT_INFO" reviews "$(git rev-parse --show-toplevel || print -r -- "$PWD")"; return ;;
+  resume) ( project worktree && workspace --resume . ); return ;;
+  refresh|archive)
+    local -x PROJECT_FULL=0
+    [[ $2 != --full ]] || PROJECT_FULL=1
+    python3 "$PROJECT_INFO" "$mode" "$roots[@]"; return ;;
   recent|dirty|outdated)
-    IFS= read -r -d '' dir < <(python3 "$PROJECT_INFO" "$mode" "$root" "$work" |
+    IFS= read -r -d '' dir < <(python3 "$PROJECT_INFO" "$mode" "$roots[@]" |
       fzf --read0 --print0 --no-sort --prompt="$mode> " --preview='python3 "$PROJECT_INFO" preview {}') &&
-      builtin cd -- "$dir"
+      builtin cd -- "$dir" && python3 "$PROJECT_INFO" visit "$PWD"
     return ;;
   work) shift; root=$work ;;
   jump) shift ;;
@@ -78,4 +87,4 @@ IFS= read -r -d '' dir < <(
   fd --type d --max-depth 1 --print0 --strip-cwd-prefix |
     fzf --read0 --print0 --height=70% --reverse --border --prompt='project> ' --query="$*" \
         --preview='python3 "$PROJECT_INFO" preview {}'
-) && builtin cd -- "$root/$dir"
+) && builtin cd -- "$root/$dir" && python3 "$PROJECT_INFO" visit "$PWD"

@@ -20,8 +20,8 @@ require("lazy").setup({
     { import = "plugins" },
   },
   defaults = { lazy = false, version = false },
-  install = { colorscheme = { "tokyonight", "habamax" } },
-  checker = { enabled = true, notify = false },
+  install = { missing = not vim.env.DOTS_NVIM_SMOKE, colorscheme = { "tokyonight", "habamax" } },
+  checker = { enabled = not vim.env.DOTS_NVIM_SMOKE, notify = false },
   root = vim.fn.stdpath("data") .. "/lazy",
   lockfile = vim.fn.stdpath("data") .. "/lazy-lock.json",
   performance = {

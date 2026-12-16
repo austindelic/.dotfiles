@@ -1,0 +1,3 @@
+#!/bin/zsh -ef
+#MISE description="Profile startup and real prompt, command and directory hooks in a PTY"
+exec python3 -B .mise/lib/profile-shell.py

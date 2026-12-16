@@ -21,6 +21,9 @@ print text > 'a :$b'
 big . >/dev/null
 recent . >/dev/null
 retry 2 true
+retry 1 --timeout 5 /usr/bin/printf '%s' 'a b $(false)' > arg
+[[ $(<arg) == 'a b $(false)' ]]
+if retry 1 --timeout 1 /bin/sleep 5; then exit 1; else [[ $? == 124 ]]; fi
 if freeport 90000; then exit 1; fi
 if retry 0 true; then exit 1; fi
 # No host processes are queried or signalled.
@@ -51,5 +54,19 @@ if (path=(); rehash; dev search foo); then exit 1; else [[ $? == 127 ]]; fi
   old=$ATUIN_SESSION
   if _dots_atuin_session 2>/dev/null; then exit 1; fi
   [[ $old == "$ATUIN_SESSION" ]]
+)
+(
+  autoload -Uz workspace
+  mkdir 'project dir'
+  zed() { [[ $1 == "$PWD" ]]; }
+  zellij() { [[ $1 == --layout-string ]] && print -r -- "$2" > "$tmp/layout"; }
+  workspace --preview "project dir" | grep -q "project dir"
+  [[ ! -e $tmp/layout ]]
+  workspace 'project dir'
+  grep -Fq 'project dir"' "$tmp/layout"
+  grep -Fq 'split_direction="vertical"' "$tmp/layout"
+  workspace "$tmp" probe
+  grep -Fq 'args "run" "probe"' "$tmp/layout"
+  if workspace . --invalid; then exit 1; fi
 )
 echo 'helpers passed'

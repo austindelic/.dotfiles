@@ -1,0 +1,152 @@
+#!/bin/zsh -ef
+#MISE description="Run disposable compiler, SDK, hardware or environment checks"
+#USAGE arg "<check>" help="native, rust, android, ios, simulator, hdl, filter, board, drc or cache"
+#USAGE arg "[file]" help="KiCad source or simulator identifier"
+#USAGE flag "--apply" help="Save KiCad reports or boot the requested simulator"
+set -o pipefail
+umask 077
+repo=$PWD
+base=${DOTS_CALLER:-${MISE_ORIGINAL_CWD:-$PWD}}
+tmp=$(mktemp -d)
+tmp=${tmp:A}
+trap 'rm -rf -- "$tmp"' EXIT
+cd -q "$tmp"
+export MISE_AUTO_INSTALL=0
+case $usage_check in
+  native)
+    xcode-select -p
+    sdk=$(xcrun --show-sdk-path)
+    [[ -d $sdk && $SDKROOT == $sdk && $CC -ef $CLANG_PATH && -x $CXX && $CXX -ef $CC && $(clang --version) == "$("$CC" --version)" ]] || {
+      print -u2 'SDK or compiler disagrees with mise. Inspect dots why clang.'; exit 1; }
+    "$CXX" -std=c++20 -x c++ -fsyntax-only - <<< '#include <iostream>'
+    print '#include <stdio.h>\nint main(void){puts("ok");}' > hello.c
+    print 'cmake_minimum_required(VERSION 3.20)\nproject(smoke C CXX)\nadd_executable(hello hello.c)' > CMakeLists.txt
+    export CCACHE_DIR=$tmp/cache
+    cmake -S . -B build -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+    grep -Fq "CMAKE_C_COMPILER:FILEPATH=$CC" build/CMakeCache.txt
+    grep -Fq "CMAKE_CXX_COMPILER:FILEPATH=$CXX" build/CMakeCache.txt
+    cmake --build build && ./build/hello
+    cmake --build build --clean-first
+    ccache -s ;;
+  rust)
+    export MISE_TRUSTED_CONFIG_PATHS=$tmp
+    for version in ${${(f)"$(mise ls -i rust --json | jq -r '.[].version')"}[-2,-1]}; do
+      [[ $version == <->.<->.<-> ]] || exit 1
+      mkdir "$version"
+      (cd "$version"
+       print "[tools]\nrust = \"$version\"" > mise.toml
+       mise exec -- rustc --version | grep -F "rustc $version "
+       mise exec -- cargo --version
+       mise exec -- cargo init --vcs none --name sample --quiet
+       mise exec -- cargo build --offline --timings
+       print 'fn main(){println!("edited");}' > src/main.rs
+       mise exec -- cargo build --offline --timings
+       ./target/debug/sample | grep -qx edited)
+    done ;;
+  android)
+    root=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}
+    failed=0
+    java -version || failed=1
+    for bin in platform-tools/adb cmdline-tools/latest/bin/sdkmanager emulator/emulator; do
+      if [[ -x $root/$bin ]]; then print "Found $bin"; else print "Missing $bin"; failed=1; fi
+    done
+    exit $failed ;;
+  simulator)
+    xcrun simctl list runtimes -j > runtimes
+    runtime=$(jq -er '[.runtimes[]|select(.isAvailable and (.identifier|contains("iOS")))][-1]' runtimes)
+    model=$(jq -er '.supportedDeviceTypes[0].identifier' <<< "$runtime")
+    mkdir "$tmp/devices"
+    id=$(xcrun simctl --set "$tmp/devices" create Fixture "$model" "$(jq -r '.identifier' <<< "$runtime")")
+    xcrun simctl --set "$tmp/devices" list devices -j | jq -e --arg id "$id" 'any(.devices[][]; .udid==$id)' >/dev/null
+    print '#import <UIKit/UIKit.h>\nint main(void) {return 0;}' > example.m
+    xcrun --sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" example.m -o example
+    xcrun simctl --set "$tmp/devices" delete "$id"
+    print "Simulator fixture and unsigned build passed" ;;
+  ios)
+    xcrun simctl list devices available -j > devices
+    jq -e '[.devices[][]] | length>0' devices >/dev/null || { print 'No available simulators'; exit 1; }
+    jq -r '.devices[][] | [.name,.udid,.state] | @tsv' devices
+    if [[ -n $usage_file ]]; then
+      jq -e --arg id "$usage_file" 'any(.devices[][]; .udid==$id)' devices >/dev/null
+      if [[ ${usage_apply:-false} == true ]]; then xcrun simctl bootstatus "$usage_file" -b; fi
+    fi ;;
+  hdl)
+    cat > gate.v <<'EOF'
+module gate(input a,b,output y);
+  assign y=a & b;
+endmodule
+EOF
+    cat > bench.v <<'EOF'
+module bench;
+ reg a,b;
+ wire y;
+ gate g(a,b,y);
+ integer i;
+ initial begin
+   $dumpfile("gate.vcd"); $dumpvars(0,bench);
+   for(i=0;i<4;i=i+1) begin
+     {a,b}=i; #1;
+     if(y !== (a & b)) $fatal(1);
+   end
+ end
+endmodule
+EOF
+    suite=github:YosysHQ/oss-cad-suite-build@2026-11-26
+    mise exec "$suite" -- yosys -q -p 'read_verilog gate.v; synth -top gate; check -assert'
+    mise exec "$suite" -- iverilog -g2012 -o test gate.v bench.v
+    mise exec "$suite" -- vvp test
+    [[ -s gate.vcd ]] ;;
+  filter)
+    cat > filter.cir <<'EOF'
+Passive RC low-pass
+V1 in 0 AC 1
+R1 in out 1k
+C1 out 0 1u
+.control
+ac lin 2 159.154943 160
+print mag(v(out))[0]
+quit
+.endc
+.end
+EOF
+    ngspice -n -b filter.cir > trace
+    awk '/mag.*=/ {print; if ($NF > .706 && $NF < .708) ok=1} END {exit !ok}' trace ;;
+  drc)
+    print '(kicad_pcb (version 20240108) (generator "fixture") (general (thickness 1.6)) (paper "A4") (layers (0 "F.Cu" signal) (31 "B.Cu" signal) (44 "Edge.Cuts" user)))' > broken.kicad_pcb
+    if kicad-cli pcb drc --exit-code-violations -o report.txt broken.kicad_pcb; then exit 1; fi
+    grep -Eq 'board_outline|invalid_outline|outline' report.txt
+    print 'Missing board outline detected' ;;
+  board)
+    file=$usage_file
+    [[ $file == /* ]] || file=$base/$file
+    [[ -f $file ]] || exit 2
+    case $file in
+      *.kicad_pcb) action=(pcb drc) ;;
+      *.kicad_sch) action=(sch erc) ;;
+      *) exit 2 ;;
+    esac
+    print -r -- "Review $action for $file"
+    if [[ ${usage_apply:-false} == true ]]; then
+      root=$HOME/.local/state/dots/boards
+      mkdir -p "$root"
+      out=$(mktemp -d "$root/review.XXXXXXXX")
+      print "$out/result.rpt"
+      kicad-cli "$action[@]" --exit-code-violations --output "$out/result.rpt" "$file"
+    fi ;;
+  cache)
+    # Restrict cached environments to the fixture, with no access to global dotenv.
+    mkdir -p "$tmp/home/.config/mise" "$tmp/test"
+    env -i HOME="$tmp/home" USER="$USER" PATH=/opt/homebrew/bin:/usr/bin:/bin \
+      MISE_OFFLINE=1 MISE_AUTO_INSTALL=0 MISE_TRUSTED_CONFIG_PATHS="$tmp/test" MISE_ENV_CACHE=1 /bin/zsh -efc '
+      cd test
+      print "[env]\n_.file = \".env\"" > mise.toml
+      print "FIXTURE=before" > .env
+      eval "$(mise activate zsh)"
+      [[ $FIXTURE == before ]]
+      print "FIXTURE=after" > .env
+      _mise_hook --reason precmd
+      [[ $FIXTURE == after ]] || { print "Stale dotenv, leave cache disabled"; exit 1; }
+      cd ..
+      [[ -z $FIXTURE ]]' ;;
+  *) exit 2 ;;
+esac

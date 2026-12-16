@@ -22,3 +22,22 @@ keymap_set({ "n", "v" }, "s", '"as', opts)
 keymap_set("n", "D", '"aD', opts)
 keymap_set("n", "C", '"aC', opts)
 keymap_set("n", "S", '"aS', opts)
+
+-- Let mise handle trust. Never evaluate a task name in the shell.
+vim.keymap.set("n", "<leader>mt", function()
+  local cwd = vim.fn.getcwd()
+  vim.system({ "mise", "tasks", "ls", "--no-global", "--json" }, { cwd = cwd, text = true }, vim.schedule_wrap(function(result)
+    if result.code ~= 0 then
+      vim.notify("Check project trust and mise configuration", vim.log.levels.WARN)
+      return
+    end
+    vim.ui.select(vim.json.decode(result.stdout), {
+      prompt = "Project task",
+      format_item = function(item) return item.name end,
+    }, function(task)
+      if task and not task.name:match("^-") then
+        require("overseer").new_task({ cmd = { "mise", "run", task.name }, cwd = cwd }):start()
+      end
+    end)
+  end))
+end, { desc = "Run mise task" })

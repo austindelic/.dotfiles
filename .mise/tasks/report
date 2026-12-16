@@ -1,10 +1,28 @@
 #!/bin/zsh -ef
 #MISE description="Show machine health and maintenance findings"
 #USAGE flag "--apply" help="Save the latest report under ~/.local/state/dots"
+#USAGE flag "--diff" help="Compare the last two private reports"
+#USAGE flag "--support" help="Emit allowlisted check names and durations only"
+#USAGE flag "--weekly" help="Record the scheduled attempt and exit code"
+dir=$HOME/.local/state/dots
+if [[ ${usage_diff:-false} == true ]]; then diff -u "$dir/previous.txt" "$dir/latest.txt" || [[ $? == 1 ]]; exit; fi
+if [[ ${usage_support:-false} == true ]]; then usage_json=true exec .mise/tasks/doctor; fi
 report() {
   local failed=0
   date '+Dotfiles health · %Y-%m-%d %H:%M %Z'
-  .mise/tasks/doctor || failed=1
+  if [[ ${usage_apply:-false} == true ]]; then
+    local checks=$(mktemp "$dir/summary.XXXXXX")
+    usage_json=true .mise/tasks/doctor > "$checks" || failed=1
+    if jq -e '.schema==1' "$checks" >/dev/null; then
+      if [[ -s $dir/checks.json ]]; then cp -p "$dir/checks.json" "$dir/previous.json"; fi
+      mv "$checks" "$dir/checks.json"
+      jq -r '.checks[] | [.check,.state,.ms,.action] | @tsv' "$dir/checks.json"
+    else
+      print 'Could not capture health checks'
+      rm -f "$checks"
+      failed=1
+    fi
+  else .mise/tasks/doctor || failed=1; fi
   git status --short --branch || failed=1
   .mise/tasks/audit || failed=1
   df -h "$HOME" || failed=1
@@ -20,6 +38,10 @@ else
   trap 'rm -f -- "$tmp"' EXIT
   result=0
   report >"$tmp" 2>&1 || result=$?
+  if [[ -f $dir/latest.txt ]]; then cp -p "$dir/latest.txt" "$dir/previous.txt"; fi
+  if [[ ${usage_weekly:-false} == true ]]; then
+    printf '{"time":%s,"exit":%s}\n' "$(date +%s)" "$result" > "$dir/weekly.json"
+  fi
   mv "$tmp" "$dir/latest.txt"
   print "$dir/latest.txt"
   exit $result
