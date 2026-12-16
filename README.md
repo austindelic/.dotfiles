@@ -1,4 +1,10 @@
-# Dotfiles
+# Dotfiles · macOS workstation
+
+**mise / Zsh / Sheldon / Ghostty / Zellij**
+
+[Public starter](docs/v2.md) · [Profile comparison](docs/v2.md#start-small) · [Terminal demo](docs/demo.cast) · [Benchmarks](docs/zsh-benchmarks.md)
+
+Start with the public starter on a fresh machine. The full installation below includes private dependencies.
 
 [mise](https://mise.jdx.dev) links the config files, installs the Homebrew
 packages and installs the dev tools.

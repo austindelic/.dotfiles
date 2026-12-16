@@ -1,0 +1,10 @@
+{"version": 2, "width": 96, "height": 22}
+[0.017882, "o", "\u001b[32m❯\u001b[39m dots profiles list\r\n"]
+[0.782715, "o", "core minimal developer web ai creative hardware mobile desktop workstation\r\n"]
+[1.805457, "o", "\u001b[32m❯\u001b[39m dots profiles diff minimal web\r\n"]
+[2.472013, "o", "tools add ['bun', 'go', 'mr-boxington', 'rust', 'zig'] remove []\r\npackages add ['brew-cask:ghostty', 'brew-cask:zed', 'brew:caddy', 'brew:ccache', 'brew:cmake', 'brew:docker', 'brew:esbuild', 'brew:lazygit'] remove []\r\ndotfiles add ['~/.config/ghostty', '~/.config/lazygit', '~/.config/zed'] remove []\r\n"]
+[3.484102, "o", "\u001b[32m❯\u001b[39m dots profiles explain ffmpeg\r\n"]
+[4.108741, "o", "tools ffmpeg from creative\r\n"]
+[5.121247, "o", "\u001b[32m❯\u001b[39m dots theme preview dark\r\n"]
+[5.740589, "o", "ink #ebdbb2 10.75\r\naccent #fabd2f 8.69\r\nadd #b8bb26 7.14\r\nremove #fb8068 5.89\r\n"]
+[6.759373, "x", "0"]

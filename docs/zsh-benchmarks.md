@@ -2,6 +2,30 @@
 
 See the [Zsh guide](../zsh/README.md#checking-changes) for the test procedure.
 
+## Mac measurements, 17 December 2026
+
+Twenty PTY runs per mode, median / p95 in milliseconds. Ten logical CPUs, load 9.2–9.9. The session started on AC and later reported battery power. Ready mode acknowledges the edit before timing the key. Queued mode includes input processing. Cold mode resets shell caches while keeping installed tools. These tests exclude GUI rendering.
+
+| Action | Warm ready | Warm queued | Cold ready |
+|---|---:|---:|---:|
+| First command | 253.7 / 327.6 | 261.0 / 409.7 | 473.1 / 617.2 |
+| First Tab | 1.0 / 1.9 | 1.6 / 3.2 | 1.3 / 2.7 |
+| Second Tab | 1.1 / 1.7 | 1.8 / 3.8 | 1.4 / 2.2 |
+| cd /tmp | 73.4 / 90.1 | 82.3 / 127.4 | 79.2 / 98.3 |
+| cd repo | 76.6 / 110.5 | 93.8 / 176.6 | 81.5 / 130.0 |
+
+Run each command from a provisioned login shell.
+
+```sh
+dots bench --ready --runs 20
+dots bench --runs 20
+dots bench --ready --cold --runs 20
+dots bench --large
+dots bench --without mise --ready --runs 3
+```
+
+In the short paired trial, median cd took 81.2 ms with activation and 24.8 ms without. Removing activation sacrifices project environment switching. Keep it enabled. The 10,000-file fixture took 90.2 ms to enter the project in one trial. The older five-run baselines had loads above 73, so they cannot isolate the effect of code changes.
+
 ## Mac measurements, 16 December 2026
 
 Each cell is median / nearest-rank p95. With fewer than 20 samples the
