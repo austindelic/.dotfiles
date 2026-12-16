@@ -60,6 +60,7 @@ def check(fd, expect):
     os.write(fd, b' dots shell-test --por\t\x18Q')
     expect(READY)
     assert (root/'buffer').read_text().strip() == 'dots shell-test --portable'
+    verify('source "$ZDOTDIR/.zshrc.d/fzf.zsh" && [[ $widgets[_dots_fuzzy_tab] != user:_dots_tab ]]')
     send('fc -P')
     expect(READY)
     send('export FZF_DEFAULT_OPTS=--filter=nonexistent_action_42')
@@ -76,6 +77,7 @@ def check(fd, expect):
     expect(b'kept_buffer')
     expect(READY)
     verify('[[ $DOTS_PROBE == yes && $PWD == "$PROJECTS_HOME/sample dir" ]]')
+    verify('builtin cd ~ && builtin cd "$PROJECTS_HOME/sample dir" && [[ $DOTS_PROBE == yes ]]')
     send('cd ~')
     expect(READY)
     verify('[[ -z $DOTS_PROBE ]]')

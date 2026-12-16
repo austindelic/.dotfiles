@@ -2,6 +2,9 @@
 import fcntl
 import json
 import math
+import hashlib
+import subprocess
+import time
 import os
 from pathlib import Path
 import pty
@@ -14,7 +17,7 @@ import termios
 from time import monotonic, sleep
 
 READY = b'\033[?2004h'  # ZLE enables bracketed paste when accepting input
-PROMPT = '\uf179'.encode()  # first visible glyph of this Mac's P10k prompt
+PROMPT = b'__dots_precmd_ready'  # Before ZLE input readiness
 
 
 def measure(config, probe, warmup=False, *, flags="-il", check=None, profiling=False):
@@ -25,7 +28,12 @@ def measure(config, probe, warmup=False, *, flags="-il", check=None, profiling=F
     for name in ('mise', 'gitstatus'):
         if (cache/name).exists() and not (probe/name).exists():
             (probe/name).symlink_to(cache/name)
-    (probe / '.zshenv').write_text(('zmodload zsh/zprof\n' if profiling else '') + 'source ~/.zshenv\nexport ZDOTDIR=$BENCH_CONFIG\n')
+    (probe / '.zshenv').write_text(('zmodload zsh/zprof\n' if profiling else '') + 'source ~/.zshenv\nexport ZDOTDIR=$XDG_CACHE_HOME\n')
+    for name in ('.zprofile','.zlogin'):
+        (probe/name).write_text(f'[[ ! -f $BENCH_CONFIG/{name} ]] || source "$BENCH_CONFIG/{name}"\n')
+    (probe/'.zshrc').write_text('export ZDOTDIR=$BENCH_CONFIG\nsource "$ZDOTDIR/.zshrc"\n'
+                               '_bench_prompt() { print -nu2 __dots_precmd_ready; precmd_functions=(${precmd_functions:#_bench_prompt}) }\n'
+                               'precmd_functions+=(_bench_prompt)\n')
     started = monotonic()
     pid, fd = pty.fork()
     if not pid:
@@ -75,14 +83,35 @@ def measure(config, probe, warmup=False, *, flags="-il", check=None, profiling=F
         typing = timed(b'Q', b'Q')
         # Erase the probe character and execute a history-ignored no-op.
         command = timed(b'\x7f :\n')
-        # A queued widget acknowledges Tab after ZLE returns from completion.
-        timed(b" _bench_done() { print -nu2 __tab_done; BUFFER='' }; zle -N _bench_done; bindkey '^XZ' _bench_done\n")
-        os.write(fd, b' : ~/.dotfiles/zsh/conf')
-        sleep(.06)
-        tab = timed(b'\t\x18Z', b'__tab_done')
-        os.write(fd, b'\n')
-        expect(READY)
-        change = timed(b' builtin cd /tmp\n')
+        ready = os.getenv('usage_ready') == 'true'
+        timed(b" _bench_done() { [[ ${BUFFER%/} == ' : ~/.dotfiles/zsh/config' ]] && print -nu2 __tab_done; BUFFER='' }; zle -N _bench_done; bindkey '^XZ' _bench_done\n")
+        timed(b" _fill() { BUFFER=$line; CURSOR=$#BUFFER; zle -R; print -nu2 __filled }; zle -N _fill; bindkey '^XA' _fill\n")
+
+        def action(line, tab=False):
+            if ready:
+                timed(b" line='"+line+b"'\n")
+                timed(b'\x18A',b'__filled')
+            if tab:
+                if not ready:
+                    os.write(fd,line)
+                    sleep(.06)
+                elapsed=timed(b'\t\x18Z',b'__tab_done')
+                timed(b'\n')
+            else:
+                elapsed=timed((b'' if ready else line)+b'\n')
+                os.write(fd,b' [[ $PWD == '+line.split()[-1]+b' ]] && print __pwd_$((6*7))\n')
+                expect(b'__pwd_42')
+                expect(READY)
+            return elapsed
+
+        tab=action(b' : ~/.dotfiles/zsh/conf',True)
+        change=action(b' builtin cd /tmp')
+        sleep(.15)
+        again=action(b' : ~/.dotfiles/zsh/conf',True)
+        back=action(b' builtin cd ~')
+        repo=action(b' builtin cd ~/.dotfiles')
+        sub=action(b' builtin cd ~/.dotfiles/zsh')
+        settled=timed(b' :\n')
         # Use distinct letters to avoid matching a previous edit. Record
         # response across a line, including work left over from earlier edits.
         os.write(fd, b' : ')
@@ -95,7 +124,7 @@ def measure(config, probe, warmup=False, *, flags="-il", check=None, profiling=F
         submit = timed(b'\n')
         os.write(fd, b' exit\n')
         return [v * 1000 for v in (prompt, first, typing, command, tab, change,
-                                    statistics.median(keys), submit)]
+                                    statistics.median(keys), submit, again, back, repo, sub, settled)]
     finally:
         os.close(fd)
         os.waitpid(pid, 0)
@@ -108,7 +137,9 @@ def main():
     compare = os.getenv("usage_compare") == "true"
     save = os.getenv("usage_apply") == "true"
     state = Path(os.environ.get("XDG_STATE_HOME") or Path.home()/".local/state")
-    reference = state / "dots" / f"bench-{mode}.json"
+    kind='ready' if os.getenv('usage_ready')=='true' else 'queued'
+    print(kind, 'input. p95 equals maximum for fewer than 20 samples.' if int(count)<20 else 'input')
+    reference = state / "dots" / f"bench-v2-{mode}-{kind}.json"
     previous = {}
     if compare:
         if not reference.is_file():
@@ -134,7 +165,7 @@ def main():
     print(f'{count} {mode} runs per config, milliseconds (median / p95)')
     print('metric'.ljust(16), *(k.rjust(17) for k in configs))
     medians = {}
-    for index, label in enumerate(('prompt paint', 'first command', 'key echo', 'command', 'first Tab', 'cd', 'typing median', 'submit')):
+    for index, label in enumerate(('first precmd', 'first command', 'key echo', 'command', 'first Tab', 'cd', 'typing median', 'submit', 'second Tab', 'cd home', 'cd repo', 'cd subdir', 'settled command')):
         row = []
         for samples in results.values():
             values = sorted(sample[index] for sample in samples)
@@ -151,7 +182,17 @@ def main():
     if save:
         reference.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile('w', dir=reference.parent, delete=False) as f:
-            json.dump(dict(medians=medians, count=int(count), load=load), f)
+            def get(*args):
+                return subprocess.check_output(args,text=True).strip()
+            old=json.loads(reference.read_text()) if reference.exists() else {}
+            sample=dict(raw=results, start_load=load,end_load=os.getloadavg()[0],mode=mode,kind=kind,
+                        order=[list(configs)[::1 if i%2==0 else -1] for i in range(int(count))],
+                        time=int(time.time()),git=get('git','rev-parse','HEAD'),dirty=bool(get('git','status','--porcelain')),
+                        zsh=get('/bin/zsh','--version'),mise=get('mise','--version'),
+                        plugins=hashlib.sha256(Path('zsh/plugins.toml').read_bytes()).hexdigest())
+            if baseline:
+                sample['paired_ms']=[[x-y for x,y in zip(a,b)] for a,b in zip(results['current'],results['baseline'])]
+            json.dump(dict(medians=medians,count=int(count),load=load,history=old.get('history',[])[-9:]+[sample]),f)
         os.replace(f.name, reference)
         print(f'Saved {reference}')
 

@@ -1,3 +1,5 @@
+[[ -z ${_dots_fzf_loaded:-} ]] || return 0
+typeset -g _dots_fzf_loaded=1
 # Completion styles for fzf-tab. The completion preset sets menu styles that it can't work with.
 zstyle ':completion:*' menu no
 zstyle -d ':completion:*:*:*:*:*' menu

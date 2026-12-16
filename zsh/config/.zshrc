@@ -9,11 +9,15 @@ fi
 fpath=("$ZDOTDIR/.zfunctions" /opt/homebrew/share/zsh/site-functions $fpath)
 autoload -Uz "$ZDOTDIR"/.zfunctions/*(N.:t)
 source "$ZDOTDIR/.zstyles"
-_bundle=$HOME/.local/share/dots/sheldon/init.zsh
+_dots_bundle=$HOME/.local/share/dots/active
+[[ -L $_dots_bundle ]] || _dots_bundle=$HOME/.local/share/dots/sheldon
+_dots_bundle=${_dots_bundle:A}
+_bundle=$_dots_bundle/init.zsh
 if [[ -s $_bundle && $_bundle -nt $HOME/.dotfiles/zsh/plugins.toml ]] && source "$_bundle"; then
   _plugin_loader=sheldon
 else
-  unset _bundle
+  unset _bundle _plugin_loader
+  PROMPT='%~ %# '
   source "$ZDOTDIR/.zshrc.d/dots.zsh"
   print -u2 'Sheldon bundle missing, stale or incomplete. Run dots plugins --apply, then exec zsh -l.'
   return 0
@@ -29,17 +33,17 @@ unset _rc
 [[ ! -f ${ZDOTDIR:-$HOME}/.p10k.zsh ]] || source ${ZDOTDIR:-$HOME}/.p10k.zsh
 # Build completions once, cached. Remove the zcompdump cache and restart to force a refresh.
 if (( $+functions[run-compinit] )); then
-  ZSH_COMPDUMP=$XDG_CACHE_HOME/zsh/zcompdump-$ZSH_VERSION-${_plugin_loader}
+  ZSH_COMPDUMP=$XDG_CACHE_HOME/zsh/zcompdump-$ZSH_VERSION-${_plugin_loader}-${_dots_bundle:t}
   # Keep the security audit and registration synchronous. On first use
   # bypass ez-compinit's touch, which would publish an empty cache before
   # the stock writer can rename its finished snapshot into place.
   if [[ ! -s $ZSH_COMPDUMP ||
         $ZDOTDIR/.zstyles -nt $ZSH_COMPDUMP ||
-        $HOME/.local/share/dots/sheldon/init.zsh -nt $ZSH_COMPDUMP ]]; then
+        $_dots_bundle/init.zsh -nt $ZSH_COMPDUMP ]]; then
     [[ -d $ZSH_COMPDUMP:h ]] || mkdir -p -m 700 "$ZSH_COMPDUMP:h"
     [[ ! -e $ZSH_COMPDUMP.zwc ]] || rm -f -- "$ZSH_COMPDUMP.zwc"
     () {
-      local index=$HOME/.local/share/dots/sheldon/comp-$ZSH_VERSION REPLY tmp
+      local index=$_dots_bundle/comp-$ZSH_VERSION REPLY tmp
       [[ -s $index && -s $index.inputs &&
          $index -nt $index:h/init.zsh && $index -nt $ZDOTDIR/.zstyles ]] || return 1
       _dots_completion_inputs && [[ $REPLY == "$(<$index.inputs)" ]] || return 1
