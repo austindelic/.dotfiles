@@ -64,4 +64,7 @@ def profiles(root):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="public user ") as tmp:
-        profiles(Path(tmp))
+        profiles(Path(tmp) / "isolated")
+        from trials import trial
+
+        trial(Path(tmp).resolve())

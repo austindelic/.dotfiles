@@ -7,6 +7,12 @@
 #USAGE flag "--compare" help="Compare to the most recent saved run in this cache mode"
 #USAGE flag "--apply" help="Save this run as the local benchmark reference"
 #USAGE flag "--navigation" help="Run one separate trusted fixture with worktree and environment transitions"
+#USAGE flag "--history" help="Show locally saved series"
+#USAGE flag "--report" help="Compare latest saved medians and p95 with proposed budgets"
+#USAGE flag "--without <integration>" help="Paired isolated trial without mise, fzf-tab, fzf-git.sh, macos or zsh-vi-mode"
+#USAGE flag "--large" help="Include 10000 tracked files in the navigation test"
+if [[ $usage_history == true || $usage_report == true || -n $usage_without ]]; then exec python3 -B .mise/v2/performance.py; fi
+if [[ $usage_large == true ]]; then exec python3 -B .mise/lib/navigation.py; fi
 if [[ $usage_navigation == true ]]; then exec python3 -B .mise/lib/navigation.py; fi
 mode=warm
 if [[ ${usage_cold:-false} == true ]]; then mode=cold; fi
