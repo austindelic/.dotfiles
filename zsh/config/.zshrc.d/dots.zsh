@@ -13,11 +13,15 @@ _dots() {
     _describe 'dotfiles task' tasks
   else
     local -a flags=(--help)
-    case $words[2] in
-      backup|clean|sync|update|upgrade|restore|weekly|report|plugins) flags+=(--apply) ;;
-      bench) flags+=(--baseline --runs --cold) ;;
-      skills) flags+=(--verify) ;;
-    esac
+    # Only read the selected task's header on Tab. Never source a task.
+    local task=$words[2] directive flag rest
+    local file=$HOME/.dotfiles/.mise/tasks/$task
+    if [[ -n $task && $task != *[^a-zA-Z0-9_-]* && -f $file && -x $file ]]; then
+      while IFS='"' read -r directive flag rest && [[ $directive == '#'* ]]; do
+        [[ $directive == '#USAGE flag ' && $flag == --* ]] || continue
+        flags+=("${flag%% *}")
+      done < "$file"
+    fi
     _values 'option' $flags
   fi
 }

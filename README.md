@@ -30,8 +30,7 @@ touch ~/.dotfiles/mise/.env
 chmod 600 ~/.dotfiles/mise/.env
 ```
 
-In `mise/conf.d/dotfiles.toml`, change the Zen profile folder to the one on this
-Mac. Then preview and run the setup:
+Preview and run the setup. Zen is optional and uses a [local profile](#zen-browser).
 
 ```bash
 export PATH="/opt/homebrew/bin:$PATH"
@@ -43,10 +42,36 @@ cd ~/.dotfiles
 mise trust .mise.toml
 mise install --locked prek gitleaks gum fnox
 mise exec -- prek install
+mise run plugins --apply
 exec zsh -l
 ```
 
 `MISE_CONFIG_DIR` is only needed the first time, before the links exist.
+
+## Repository layout
+
+- Each app directory contains its settings. The deployment manifest maps
+  them into the home directory. Keep machine-specific rules in ignored
+  `mise/conf.d/*.local.toml` files and back them up separately.
+- [Tasks](.mise/tasks/) are executable entry points. [Helpers](.mise/lib/)
+  contain the scripts and test fixtures they use.
+- The [Zsh guide](zsh/README.md) covers everyday use and rollback.
+  [Benchmark history](docs/zsh-benchmarks.md) records the experiments.
+
+## Zen browser
+
+Open `about:profiles` in Zen and find the root directory for the active
+profile. Create `mise/conf.d/zen.local.toml` with the actual folder name
+in place of `PROFILE`. Skip this step on machines without Zen.
+
+```toml
+[dotfiles]
+"~/Library/Application Support/zen/Profiles/PROFILE" = { source = "~/.dotfiles/zen", mode = "symlink-each", exclude = [".DS_Store"] }
+```
+
+Run `dots sync` and review before `dots sync --apply`. On an existing Mac,
+the first pass links the new local manifest. Repeat the preview and apply
+to link the stylesheet if needed.
 
 ## Managing this Mac
 
@@ -67,7 +92,7 @@ Outside Zsh, use `mise -C ~/.dotfiles run doctor` or another task name.
 | `dots test` | Test file deployment and edit capture in a temporary home without installing tools. |
 | `dots bench` | Measure Zsh prompt, first command, typing, Tab and directory changes in a PTY. |
 | `dots plugins` | Preview pinned Sheldon plugins. Add `--apply` to generate the bundle. |
-| `dots shell-test` | Test interactive shells and isolated developer workflows on a provisioned Mac. |
+| `dots shell-test` | Test interactive shells and developer workflows. Use `--portable` for just the isolated CI fixtures. |
 | `dots edit` | Open the repo in Zed. |
 | `dots upgrade` | Alias for `dots update`, with identical preview and apply behaviour. |
 | `dots restore` | Preview restoring Karabiner from this checkout. Applying saves the current file first. |
@@ -186,4 +211,4 @@ workstation installation.
 Open a new terminal and press **Ctrl-X Ctrl-P** for the action palette.
 Run `palette help` for actions available here, `p help` for project commands
 and `abbr` for snippets. See the [Zsh guide](zsh/README.md) for the full
-keymap, Sheldon setup and rollback, opt-ins, tests and benchmark results.
+keymap, Sheldon setup and rollback, opt-ins and tests.

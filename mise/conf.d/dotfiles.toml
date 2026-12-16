@@ -1,4 +1,4 @@
-# Links everything in ~/.dotfiles into place.
+# Deploy only the listed app settings. See README.md for local overrides.
 #
 #   mise dot status            what is linked, missing or different
 #   mise dot apply --dry-run   preview
@@ -15,7 +15,7 @@
 "~/.config/mise" = { source = "~/.dotfiles/mise", mode = "symlink-each", exclude = [".DS_Store", "*.before-*"] }
 
 # ZDOTDIR points at the repo, so zsh writes its caches there. Don't link those.
-"~/.config/zsh" = { source = "~/.dotfiles/zsh/config", mode = "symlink-each", exclude = [".DS_Store", ".zcompcache", ".zcompdump*", ".zsh_sessions", ".zsh_history", ".zsh_plugins.zsh", "*.zwc", "*.tns-backup.*", "*.before-*"] }
+"~/.config/zsh" = { source = "~/.dotfiles/zsh/config", mode = "symlink-each", exclude = [".DS_Store", ".zcompcache", ".zcompdump*", ".zsh_sessions", ".zsh_history", ".zsh_plugins.zsh", "*.zwc", "*.zwc.old", "*.tns-backup.*", "*.before-*"] }
 
 "~/.config/bat" = { source = "~/.dotfiles/bat", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/btop" = { source = "~/.dotfiles/btop", mode = "symlink-each", exclude = [".DS_Store"] }
@@ -29,7 +29,7 @@
 "~/.config/karabiner/karabiner.json" = { source = "~/.dotfiles/karabiner/karabiner.json", mode = "copy" }
 "~/.config/lazygit" = { source = "~/.dotfiles/lazygit", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/neovide" = { source = "~/.dotfiles/neovide", mode = "symlink-each", exclude = [".DS_Store"] }
-"~/.config/nvim" = { source = "~/.dotfiles/nvim", mode = "symlink-each", exclude = [".DS_Store"] }
+"~/.config/nvim" = { source = "~/.dotfiles/nvim", mode = "symlink-each", exclude = [".DS_Store", "*.log", ".repro", ".tests", "data", "debug", "doc/tags", "foo.*", "tt.*"] }
 "~/.config/serie" = { source = "~/.dotfiles/serie", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/tmux" = { source = "~/.dotfiles/tmux", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/wallpapers" = { source = "~/.dotfiles/wallpapers", mode = "symlink-each", exclude = [".DS_Store"] }
@@ -57,6 +57,3 @@
 "~/.claude/skills/skill-maintainer" = { source = "~/.dotfiles/agents/skills/skill-maintainer", mode = "symlink" }
 "~/.agents/skills/session-handoff" = { source = "~/.dotfiles/agents/skills/session-handoff", mode = "symlink" }
 "~/.claude/skills/session-handoff" = { source = "~/.dotfiles/agents/skills/session-handoff", mode = "symlink" }
-
-# The profile folder name is specific to this Mac; change it on a new one.
-"~/Library/Application Support/zen/Profiles/3m7t1b65.Default (release)" = { source = "~/.dotfiles/zen", mode = "symlink-each", exclude = [".DS_Store"] }

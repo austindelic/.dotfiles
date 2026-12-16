@@ -1,5 +1,7 @@
 #!/bin/zsh -ef
 #MISE description="Exercise project fixtures, developer helpers and local interactive Zsh"
+#USAGE flag "--portable" help="Run only the isolated project and helper fixtures"
 /bin/zsh -f .mise/lib/check-projects.zsh
 /bin/zsh -f .mise/lib/check-helpers.zsh
+if [[ ${usage_portable:-false} == true ]]; then exit 0; fi
 exec python3 -B .mise/lib/check-shell.py
