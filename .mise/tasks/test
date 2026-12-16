@@ -2,6 +2,7 @@
 #MISE description="Test deployment and app edit capture in a temporary home"
 #USAGE flag "--head" help="Test committed files instead of the current working copies"
 set -o pipefail
+python3 -B .mise/lib/check-recovery.py
 # An accidental force-add would otherwise copy private state into the fixture.
 ignored=$(git ls-files --cached --ignored --exclude-per-directory=.gitignore)
 if [[ -n $ignored ]]; then
