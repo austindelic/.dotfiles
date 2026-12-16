@@ -43,3 +43,7 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/formatters" --ignore-scripts --no-audit --no-fund prettier@3.8.1
           export PATH="$RUNNER_TEMP/formatters/node_modules/.bin:$PATH"
           mise run check
+          mise run format
+          for ext in ts lua rs; do
+            cmp "main.$ext" "$GITHUB_WORKSPACE/.mise/editor/main.$ext"
+          done
