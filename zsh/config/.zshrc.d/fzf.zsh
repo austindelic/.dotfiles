@@ -48,3 +48,23 @@ if [[ $_plugin_loader == sheldon ]] && (( $+functions[_zsh_autosuggest_async_req
     _dots_suggest_request "$@"
   }
 fi
+
+# Complete one plain directory directly. Keep quoting, options, fuzzy matches
+# and ambiguous prefixes in fzf-tab's normal completion context.
+_dots_tab() {
+  local word=${LBUFFER##* } prefix
+  local -a matches
+  if [[ -z $RBUFFER && $LBUFFER == *' '* && $word == ('~/'|/|./|../)* &&
+        $word != */ && $LBUFFER != *[^a-zA-Z0-9_./~+:' '-]* ]]; then
+    prefix=${word/#\~\//$HOME/}
+    matches=("$prefix"*(NY2))
+    if (( $#matches == 1 )) && [[ -d $matches[1] && ${matches[1]:t} != *[^a-zA-Z0-9_.+-]* ]]; then
+      LBUFFER+=${matches[1]#"$prefix"}/
+      POSTDISPLAY=
+      return 0
+    fi
+  fi
+  zle _dots_fuzzy_tab
+}
+zle -A fzf-tab-complete _dots_fuzzy_tab
+zle -N fzf-tab-complete _dots_tab

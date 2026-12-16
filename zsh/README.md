@@ -26,6 +26,10 @@ command modes. Other Option shortcuts below use insert mode.
 | Option-. / Ctrl-Space | Last argument / accept suggestion if the OS passes the key |
 | Shift-Left / Shift-Right / Shift-Up | Previous, next or parent directory |
 
+Tab completes a single plain directory starting with `~/`, `/`, `./` or
+`../` at the end of the line directly. Quoted names, paths containing
+spaces, ambiguous matches and options still go through fzf-tab.
+
 macOS can intercept Ctrl-Space for input sources. Ctrl-P and Ctrl-F retain
 vi editing behavior. The palette uses a chord to avoid those conflicts.
 A directory jump preserves the pending command line and runs normal directory
@@ -109,10 +113,14 @@ ordinary registration and a background dump. Warm shells use their local
 dump. After changing installed completions, repeat `dots plugins --apply`
 to refresh the snapshot. File change times have one-second resolution.
 
-The default highlighter uses its upstream bindings. Try
-`ZSH_HIGHLIGHT_MODE=hooks zsh -l` for the faster typing experiment. This
-uses a generated copy of the pinned plugin with ZLE redraw, search and
-finish hooks. Exit to restore the default. The checkout stays untouched.
+The default highlighter uses native ZLE redraw, search and finish hooks
+from a generated copy of the pinned plugin. This avoids wrapping every
+completion widget. Use `ZSH_HIGHLIGHT_MODE=upstream zsh -l` for a comparison.
+The upstream bindings also work when the generated file is unavailable.
+
+Zoxide records logical directory visits in the background. A query immediately
+after a jump may run before the write finishes. Physical path mode keeps
+the original hook. Mise still updates the environment synchronously on cd.
 
 Homebrew Atuin 18 gets a new session when the shell level changes, matching
 [Atuin's initialization](https://raw.githubusercontent.com/atuinsh/atuin/main/crates/atuin/src/shell/atuin.zsh).

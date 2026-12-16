@@ -27,6 +27,11 @@ _load_shell_init() {
   eval "$("$bin" init zsh)"
 }
 _load_shell_init zoxide
+# Record logical paths without waiting for a subprocess on each cd. Leave
+# zoxide's physical path mode and nonstandard initializers alone.
+if [[ $functions[__zoxide_pwd] == *'pwd -L'* && $functions[__zoxide_hook] == *'zoxide add --'* ]]; then
+  __zoxide_hook() { command zoxide add -- "$PWD" </dev/null >/dev/null &! }
+fi
 export EDITOR="zed --wait"
 export STU_ROOT_DIR="$HOME/.config/stu"
 export GPG_TTY=$TTY

@@ -54,6 +54,9 @@ def check(fd, expect):
     # Inspect the completed command without executing the selected task.
     send('_inspect() { print -r -- "$BUFFER" > "$TEST_ROOT/buffer"; BUFFER=""; zle accept-line }')
     expect(READY)
+    os.write(fd, b' : ~/.dotfiles/zsh/conf\t\x18Q')
+    expect(READY)
+    assert (root/'buffer').read_text().strip().rstrip('/') == ': ~/.dotfiles/zsh/config'
     os.write(fd, b' dots shell-test --por\t\x18Q')
     expect(READY)
     assert (root/'buffer').read_text().strip() == 'dots shell-test --portable'
@@ -113,5 +116,8 @@ with tempfile.TemporaryDirectory() as temp:
     os.environ.update(PROJECTS_HOME=str(project.parent), TEST_ROOT=str(root),
                       MISE_TRUSTED_CONFIG_PATHS=str(root), MISE_AUTO_INSTALL='0')
     for flags in ('-il', '-i'):
+        os.environ['_ZO_DATA_DIR'] = str(root / f'zoxide{flags}')
         measure(config, root/'cache', flags=flags, check=check)
+        recorded = subprocess.check_output(['zoxide', 'query', '--list'], text=True)
+        assert str(project) in recorded.splitlines(), 'Project missing from zoxide history'
         print(flags, 'passed')
