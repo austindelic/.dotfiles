@@ -127,6 +127,7 @@ env = Path("mise/.env")
 check(
     "private-environment",
     ok=env.is_file()
+    and (Path.home() / ".config/mise/.env").resolve() == env.resolve()
     and not env.is_symlink()
     and env.stat().st_mode & 0o777 == 0o600
     and env.stat().st_uid == os.getuid(),

@@ -21,6 +21,9 @@ print text > 'a :$b'
 big . >/dev/null
 recent . >/dev/null
 retry 2 true
+retry 1 --timeout 5 /usr/bin/printf '%s' 'a b $(false)' > arg
+[[ $(<arg) == 'a b $(false)' ]]
+if retry 1 --timeout 1 /bin/sleep 5; then exit 1; else [[ $? == 124 ]]; fi
 if freeport 90000; then exit 1; fi
 if retry 0 true; then exit 1; fi
 # No host processes are queried or signalled.

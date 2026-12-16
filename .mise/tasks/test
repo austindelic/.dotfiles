@@ -60,6 +60,15 @@ done
 # A fresh shell with no generated bundle must still offer the repair task.
 isolated /bin/zsh -fc 'source ~/.zshenv; source "$ZDOTDIR/.zshrc"; (( $+functions[dots] )) && [[ -z $_plugin_loader ]]' 2>"$home/recovery"
 grep -q 'dots plugins --apply' "$home/recovery"
+bundle=$home/.local/share/dots/sheldon
+mkdir -p "$bundle"
+print '[[ -d $HOME/missing-checkout ]] || return 1' > "$bundle/init.zsh"
+print 'partial' > "$bundle/highlight.zsh"
+for variant in missing stale; do
+  if [[ $variant == stale ]]; then touch -t 200001010000 "$bundle/init.zsh"; fi
+  isolated /bin/zsh -fc 'source ~/.zshenv; source "$ZDOTDIR/.zshrc"; (( $+functions[dots] )) && [[ -z $_plugin_loader && -n $PROMPT ]]' 2>"$home/recovery"
+  grep -q 'dots plugins --apply' "$home/recovery"
+done
 [[ -L .config/nvim/init.lua && -L .config/nvim/lua/config/keymaps.lua ]]
 [[ -L .zshenv && -L .config/zsh/.zshrc.d/dots.zsh && -L .config/mise/.env ]]
 [[ -f .agents/skills/find-docs/SKILL.md && ! -e .codex/config.toml ]]

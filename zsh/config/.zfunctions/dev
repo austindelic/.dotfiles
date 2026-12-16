@@ -56,7 +56,7 @@ case $action in
     if [[ $# == 2 && $2 == --apply ]]; then docker compose --profile "$1" up --wait --wait-timeout 120; fi ;;
   api)
     [[ $1 == <1-65535> && $2 == (health|status|version) ]] || return 2
-    xh --ignore-stdin --timeout 5 --body GET "http://127.0.0.1:$1/$2" | jq 'with_entries(select(.key=="status" or .key=="version" or .key=="ok"))' ;;
+    NO_PROXY=127.0.0.1 no_proxy=127.0.0.1 xh --ignore-stdin --timeout 5 --body GET "http://127.0.0.1:$1/$2" | jq 'with_entries(select(.key=="status" or .key=="version" or .key=="ok"))' ;;
   ports)
     [[ -z $1 || ( $1 == <1-65535> && $# == 1 ) ]] || return 2
     lsof -nP "-iTCP${1:+:$1}" -sTCP:LISTEN ;;
@@ -121,6 +121,12 @@ PY
     [[ $1 == <1-100> && $# -gt 1 ]] || { print -u2 'Usage: retry COUNT COMMAND [ARGS...]'; return 2; }
     local n=$1 result delay=1
     shift
+    if [[ $1 == --timeout ]]; then
+      [[ $2 == <1-3600> && $# -gt 2 ]] || return 2
+      local limit=$2
+      shift 2
+      set -- python3 "$ZDOTDIR/../lib/dev.py" timeout "$limit" "$@"
+    fi
     while true; do
       "$@" && return 0
       result=$?

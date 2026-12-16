@@ -12,7 +12,21 @@ import time
 from pathlib import Path
 
 action, *args = sys.argv[1:]
-if action == "matches":
+if action == "timeout":
+    import signal
+
+    with subprocess.Popen(args[1:], start_new_session=True) as proc:
+        try:
+            code = proc.wait(timeout=int(args[0]))
+            sys.exit(code if code >= 0 else 128 - code)
+        except (subprocess.TimeoutExpired, KeyboardInterrupt) as err:
+            os.killpg(proc.pid, signal.SIGTERM)
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                os.killpg(proc.pid, signal.SIGKILL)
+            sys.exit(130 if isinstance(err, KeyboardInterrupt) else 124)
+elif action == "matches":
     scope, query = args
     if not query:
         sys.exit()

@@ -165,6 +165,14 @@ def main():
         "recipe": sha(Path(__file__)),
         "preset": preset,
     }
+    if action == "sheet":
+        capabilities = run("ffmpeg", "-hide_banner", "-filters")
+        if "drawtext" not in capabilities:
+            sys.exit("Use the mise FFmpeg build with drawtext")
+        font = Path(run("fc-match", "-f", "%{file}", "monospace"))
+        recipe["font"] = sha(font)
+    elif p.suffix.lower() == ".pdf":
+        recipe["rasterizer"] = run("magick", "-version").splitlines()[0]
     root = Path.home() / ".local/state/dots/products"
     target = root / (action + "-" + hashlib.sha256(json.dumps(recipe).encode()).hexdigest()[:24])
     name = "contact.jpg" if action == "sheet" else "result.txt"
@@ -185,7 +193,10 @@ def main():
             seconds = float(info["format"]["duration"])
             if not math.isfinite(seconds) or seconds <= 0:
                 sys.exit("Invalid duration")
-            filters = f"fps=12/{seconds},scale=320:-2,tile=4x3"
+            filters = (
+                f"fps=12/{seconds},scale=320:-2,"
+                r"drawtext=font=monospace:text='%{pts\:hms}':fontsize=14:fontcolor=white:box=1:boxcolor=black@0.65:x=6:y=h-th-6,tile=4x3"
+            )
             run(
                 "ffmpeg",
                 "-nostdin",

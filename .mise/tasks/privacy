@@ -1,0 +1,32 @@
+#!/bin/zsh -ef
+#MISE description="Check environment propagation, Zed round trips and history filters in a disposable home"
+tmp=$(mktemp -d)
+tmp=${tmp:A}
+trap 'rm -rf -- "$tmp"' EXIT
+mkdir -p "$tmp/.config/mise" "$tmp/zed" "$tmp/mise"
+cp -R atuin zellij "$tmp/"
+cp zed/settings.json "$tmp/zed/"
+py=$(whence -p python3)
+repo=$PWD
+cd -q "$tmp"
+isolated() {
+  env -i HOME="$tmp" USER="$USER" PATH=/opt/homebrew/bin:/usr/bin:/bin \
+    XDG_CONFIG_HOME="$tmp/.config" XDG_DATA_HOME="$tmp/.local/share" \
+    MISE_OFFLINE=1 MISE_AUTO_INSTALL=0 MISE_TRUSTED_CONFIG_PATHS="$tmp" "$@"
+}
+print '[env]\n_.file = "~/.config/mise/.env"\n[tasks.probe]\nrun = "test \\"$DOTS_CANARY\\" = fixture"' > .config/mise/config.toml
+print 'DOTS_CANARY=fixture' > .config/mise/.env
+isolated mise exec -- /bin/sh -c 'test "$DOTS_CANARY" = fixture'
+isolated mise run probe
+isolated env usage_apply=true "$py" "$repo/.mise/lib/personal.py"
+print '{"theme":"custom","ssh_connections":[{"host":"example.invalid"}]}' > .config/zed/settings.json
+isolated env usage_apply=true usage_capture=true "$py" "$repo/.mise/lib/personal.py"
+isolated env usage_apply=true usage_render=true "$py" "$repo/.mise/lib/personal.py"
+jq -e '.theme=="custom" and .ssh_connections[0].host=="example.invalid"' .config/zed/settings.json >/dev/null
+! grep -q example.invalid zed/settings.json || exit 1
+if (( $+commands[atuin] )); then
+  id=$(isolated atuin history start -- 'echo public')
+  [[ -n $id ]]
+  [[ -z $(isolated atuin history start -- ' echo private') ]]
+fi
+print 'Canary propagation, private overlay and history checks passed'

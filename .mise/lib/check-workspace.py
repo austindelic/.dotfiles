@@ -15,6 +15,9 @@ with tempfile.TemporaryDirectory(dir="/tmp", prefix="dots-") as temp:
     root = Path(temp).resolve()
     project = root / "project dir"
     project.mkdir()
+    (project / ".mise.toml").write_text(
+        '[tasks.probe]\nrun = "touch service-started && sleep 15"\n'
+    )
     config = root / ".config/zellij"
     config.mkdir(parents=True)
     (config / "config.kdl").write_bytes(Path("zellij/config.kdl").read_bytes())
@@ -27,13 +30,14 @@ with tempfile.TemporaryDirectory(dir="/tmp", prefix="dots-") as temp:
         ZDOTDIR=str(Path("zsh/config").resolve()),
         MISE_AUTO_INSTALL="0",
         MISE_OFFLINE="1",
+        MISE_TRUSTED_CONFIG_PATHS=str(project),
         ZELLIJ_SOCKET_DIR=str(root / "sockets"),
     )
     preview = subprocess.check_output(
         [
             "/bin/zsh",
             "-fc",
-            'fpath=("$ZDOTDIR/.zfunctions" $fpath); autoload workspace; workspace --preview "$1"',
+            'fpath=("$ZDOTDIR/.zfunctions" $fpath); autoload workspace; workspace --preview "$1" probe',
             "zsh",
             project,
         ],
@@ -50,7 +54,7 @@ with tempfile.TemporaryDirectory(dir="/tmp", prefix="dots-") as temp:
             [
                 "zsh",
                 "-fc",
-                'fpath=("$ZDOTDIR/.zfunctions" $fpath); autoload workspace; zed() { [[ $1 == "$PWD" ]] }; workspace "$1"',
+                'fpath=("$ZDOTDIR/.zfunctions" $fpath); autoload workspace; zed() { [[ $1 == "$PWD" ]] }; workspace "$1" probe',
                 "zsh",
                 str(project),
             ],
@@ -72,6 +76,7 @@ with tempfile.TemporaryDirectory(dir="/tmp", prefix="dots-") as temp:
                 result.returncode == 0
                 and "project dir" in result.stdout
                 and result.stdout.count("pane") >= 2
+                and (project / "service-started").exists()
             ):
                 print("Zellij opened project panes in the requested directory")
                 break
