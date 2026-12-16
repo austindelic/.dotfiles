@@ -2,7 +2,7 @@
 #MISE description="Run disposable compiler, SDK, hardware or environment checks"
 #USAGE arg "<check>" help="native, rust, android, ios, simulator, hdl, filter, board, drc or cache"
 #USAGE arg "[file]" help="KiCad source or simulator identifier"
-#USAGE flag "--apply" help="Save KiCad reports or boot the requested simulator"
+#USAGE flag "--apply" help="Install missing Android CLI tools, save KiCad reports or boot a selected simulator"
 set -o pipefail
 umask 077
 repo=$PWD
@@ -37,6 +37,8 @@ case $usage_check in
        print "[tools]\nrust = \"$version\"" > mise.toml
        mise exec -- rustc --version | grep -F "rustc $version "
        mise exec -- cargo --version
+       analyzer=$(mise exec -- rustup which rust-analyzer) || { print -u2 "Install rust-analyzer for $version with rustup component add"; exit 1; }
+       "$analyzer" --version | grep -F "rust-analyzer $version "
        mise exec -- cargo init --vcs none --name sample --quiet
        mise exec -- cargo build --offline --timings
        print 'fn main(){println!("edited");}' > src/main.rs
@@ -45,11 +47,32 @@ case $usage_check in
     done ;;
   android)
     root=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}
+    target=$root/cmdline-tools/latest
+    if [[ ! -e $target && ! -L $target ]]; then
+      print "Missing Android CLI tools. --apply installs the verified Google archive in $target"
+      if [[ ${usage_apply:-false} == true ]]; then
+        [[ -d $root && ! -L $root/cmdline-tools ]] || exit 2
+        brew info --json=v2 --cask android-commandlinetools > metadata
+        url=$(jq -er '.casks[0].url' metadata)
+        digest=$(jq -er '.casks[0].sha256' metadata)
+        [[ $url == https://dl.google.com/android/repository/commandlinetools-mac*.zip && $#digest == 64 ]] || exit 2
+        curl -fsSL --proto '=https' --max-time 240 "$url" -o tools.zip
+        print -r -- "$digest  tools.zip" | shasum -a 256 -c -
+        unzip -q tools.zip
+        [[ -x cmdline-tools/bin/sdkmanager ]]
+        mkdir -p "$root/cmdline-tools"
+        [[ ! -e $target && ! -L $target ]]
+        mv -n cmdline-tools "$target"
+      fi
+    fi
     failed=0
     java -version || failed=1
     for bin in platform-tools/adb cmdline-tools/latest/bin/sdkmanager emulator/emulator; do
       if [[ -x $root/$bin ]]; then print "Found $bin"; else print "Missing $bin"; failed=1; fi
     done
+    if [[ -x $target/bin/android ]]; then
+      "$target/bin/android" --no-metrics --version || failed=1
+    elif [[ -x $target/bin/sdkmanager ]]; then "$target/bin/sdkmanager" --version || failed=1; fi
     exit $failed ;;
   simulator)
     xcrun simctl list runtimes -j > runtimes

@@ -35,20 +35,17 @@ with-openrouter() (
     print -u2 'Usage: with-openrouter command [args...]'
     return 2
   fi
-  local bin account config
-  bin=$(mise -C "$HOME/.dotfiles" which fnox)
-  account=$(id -un)
-  [[ $account != *[^a-zA-Z0-9._-]* ]] || return 1
-  config=$(mktemp -d)
-  trap 'rm -f -- "$config/fnox.toml"; rmdir "$config"' EXIT
-  cat > "$config/fnox.toml" <<TOML
-[providers.login]
-type = "keychain"
-service = "openrouter"
-
-[secrets]
-OPENROUTER_API_KEY = { provider = "login", value = "$account", if_missing = "error" }
-TOML
+  unsetopt xtrace
   unset OPENROUTER_API_KEY
-  "$bin" --config "$config/fnox.toml" --no-daemon exec --redact -- "$@"
+  local key bin
+  bin=$(mise -C "$HOME/.dotfiles" which fnox)
+  key=$(/usr/bin/security find-generic-password -a "$(/usr/bin/id -un)" -s openrouter -w) || return 1
+  [[ -n $key ]] || return 1
+  # A pipe keeps the credential out of argv and files. Keep stdin available to the command.
+  "$bin" --config <(
+    print -r -- '[providers.login]'
+    print -r -- 'type = "plain"'
+    print -r -- '[secrets]'
+    print -r -- 'OPENROUTER_API_KEY = { provider = "login", value = '$(print -rn -- "$key" | /usr/bin/jq -Rs .)' }'
+  ) --no-daemon exec --redact -- "$@"
 )

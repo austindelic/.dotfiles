@@ -217,13 +217,13 @@ in the higher-priority local ~/.gitconfig.
 
 ## OpenRouter
 
-`with-openrouter command [args...]` uses fnox to read the login Keychain
+`with-openrouter command [args...]` uses macOS security to read the login Keychain
 item with service `openrouter` and account matching `id -un`. Create that item
 in Keychain Access if necessary. Verify access without displaying the value
 with `with-openrouter sh -c 'test -n "$OPENROUTER_API_KEY"'`.
 Once verified, remove the corresponding assignment from the ignored
 `mise/.env` and start a fresh login session. Existing assignments there
-remain globally exported until removed. The wrapper never changes stored keys.
+remain globally exported until removed. The wrapper never changes stored keys. Run only trusted commands. fnox redacts matching values from piped or redirected output. Terminal output remains interactive.
 
 ## Validation and lockfiles
 

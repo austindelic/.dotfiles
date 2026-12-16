@@ -1,0 +1,3 @@
+# Optional multiplexer configuration for remote hosts.
+[dotfiles]
+"~/.config/tmux" = { source = "~/.dotfiles/tmux", mode = "symlink-each", exclude = [".DS_Store"] }
