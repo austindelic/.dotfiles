@@ -55,11 +55,13 @@ if (path=(); rehash; dev search foo); then exit 1; else [[ $? == 127 ]]; fi
 (
   autoload -Uz workspace
   mkdir 'project dir'
-  zed() { [[ $1 == "$tmp/project dir" ]]; }
-  tmux() { print -r -- "$@" >> "$tmp/layout"; print -r -- '$4'; }
-  TMUX=fixture workspace 'project dir' >/dev/null
-  grep -Fq 'switch-client -t $4' "$tmp/layout"
-  grep -Fq 'split-window -h -d -t $4:' "$tmp/layout"
+  zed() { [[ $1 == "$PWD" ]]; }
+  zellij() { [[ $1 == --layout-string ]] && print -r -- "$2" > "$tmp/layout"; }
+  workspace 'project dir'
+  grep -Fq 'project dir"' "$tmp/layout"
+  grep -Fq 'split_direction="vertical"' "$tmp/layout"
+  workspace "$tmp" probe
+  grep -Fq 'args "run" "probe"' "$tmp/layout"
   if workspace . --invalid; then exit 1; fi
 )
 echo 'helpers passed'

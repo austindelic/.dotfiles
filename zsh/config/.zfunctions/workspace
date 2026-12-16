@@ -1,11 +1,14 @@
 # Open the current directory, an explicit path or a project picked with fzf.
 emulate -L zsh
-local dir=$1 task=$2 session
+local tool dir=$1 task=$2 pane=pane layout
 if [[ $dir == (-h|--help) ]]; then
   print 'workspace [directory [mise-task]]   (no directory opens the project picker)'
   return
 fi
 (( $# <= 2 )) && [[ $task != -* ]] || return 2
+for tool in zellij zed jq; do
+  whence -p "$tool" >/dev/null || (( $+functions[$tool] )) || { print -u2 "Missing $tool"; return 127; }
+done
 if [[ -n $dir ]]; then
   builtin cd -- "$dir" || return
 else
@@ -15,16 +18,12 @@ if [[ -n $task ]]; then
   mise tasks ls --no-global --json | jq -e --arg name "$task" 'any(.[]; .name == $name)' >/dev/null || {
     print -u2 'Select a declared project task.'; return 2
   }
+  pane='pane command="mise" { args "run" '$(jq -Rn --arg task "$task" '$task')'; }'
 fi
-zed "$PWD" || return
-session=$(tmux new-session -dP -F '#{session_id}' -c "$PWD" -n shell) || return
-if [[ -n $task ]]; then
-  tmux split-window -h -d -t "$session:" -c "$PWD" mise run "$task" || return
-else
-  tmux split-window -h -d -t "$session:" -c "$PWD" || return
-fi
-if [[ -n $TMUX ]]; then
-  tmux switch-client -t "$session"
-else
-  tmux attach-session -t "$session"
-fi
+layout='layout cwd='$(jq -Rn --arg dir "$PWD" '$dir')' {
+  pane split_direction="vertical" {
+    pane focus=true
+    '$pane'
+  }
+}'
+zed "$PWD" && zellij --layout-string "$layout"

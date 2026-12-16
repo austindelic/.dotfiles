@@ -34,8 +34,8 @@ colons. Avoid tabs and newlines in search filenames.
 
 ## Projects
 
-`workspace` picks a project, opens it in Zed and creates a split tmux
-session. `workspace .` uses the current directory. `workspace ~/Projects/app dev`
+`workspace` picks a project, opens it in Zed and creates a split Zellij
+session or a tab in the current session. `workspace .` uses the current directory. `workspace ~/Projects/app dev`
 also starts the project’s declared `dev` mise task in the second pane.
 Only supply a task for a trusted project.
 
