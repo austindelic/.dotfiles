@@ -1,0 +1,6 @@
+#!/bin/zsh -ef
+#MISE description="Preview an event-driven SketchyBar configuration or refresh its cached values"
+#USAGE arg "[action]" default="config" help="config,refresh,status,updates"
+#USAGE flag "--compact" help="Use the laptop layout"
+#USAGE flag "--apply" help="Write private config or send one refresh event"
+exec python3 -B .mise/v2/bar.py

@@ -1,0 +1,6 @@
+#!/bin/zsh -ef
+#MISE description="Preview or generate an optional local theme bundle"
+#USAGE arg "[action]" default="list" help="list,preview,use"
+#USAGE arg "[name]" default="dark" help="dark or light"
+#USAGE flag "--apply" help="Write generated fragments to private state"
+exec python3 -B .mise/v2/theme.py

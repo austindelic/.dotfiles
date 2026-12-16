@@ -33,6 +33,7 @@ def render():
     text = [
         "config-version = 2",
         "start-at-login = false",
+        """exec-on-workspace-change = ["/bin/sh", "-c", 'if command -v sketchybar >/dev/null; then sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE="$AEROSPACE_FOCUSED_WORKSPACE"; fi']""",
         "persistent-workspaces = " + json.dumps(spaces),
         "[workspace-to-monitor-force-assignment]",
         'Design = ["secondary", "main"]',

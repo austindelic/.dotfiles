@@ -58,6 +58,9 @@ def resolve(names):
             add(dep)
 
     add("core")
+    for key in ("form", "context"):
+        for extra in options.get("variations", {}).get(options.get(key), []):
+            add(extra)
     for name in names.split(","):
         add(name.strip())
     result = {"tools": {}, "packages": {}, "dotfiles": {}}

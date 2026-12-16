@@ -1,0 +1,16 @@
+font = "Maple Mono"
+size = 14
+[dark]
+paper = "#282828"
+ink = "#ebdbb2"
+accent = "#fabd2f"
+add = "#b8bb26"
+remove = "#fb8068"
+zed = "Gruvbox Dark Solid"
+[light]
+paper = "#fbf1c7"
+ink = "#3c3836"
+accent = "#854000"
+add = "#536500"
+remove = "#9d0006"
+zed = "Gruvbox Light Soft"

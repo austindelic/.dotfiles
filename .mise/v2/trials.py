@@ -77,3 +77,52 @@ def trial(root):
         call("stop")
     assert not list(workspace.root.glob("*.json"))
     print("Preference, display recovery, window rules and workspace checks passed")
+
+
+def specialist(root):
+    import contextlib
+    import io
+
+    import bar
+    import production
+    import theme
+    import tools
+    from common import home
+
+    assert all(
+        theme.contrast(theme.spec[n][key], theme.spec[n]["paper"]) >= 4.5
+        for n in ("light", "dark")
+        for key in ("ink", "accent", "add", "remove")
+    )
+    for n in ("light", "dark"):
+        files = theme.bundle(n)
+        assert json.loads(files["zed.json"])["theme"]
+        tomllib.loads(files["yazi.toml"])
+        subprocess.run(["/bin/zsh", "-fn"], input=files["fzf.zsh"], text=True, check=True)
+    subprocess.run(["/bin/zsh", "-fn"], input=bar.render(bar.widgets), text=True, check=True)
+    with contextlib.redirect_stdout(io.StringIO()):
+        os.environ["usage_input"] = str(root / "Campaign")
+        production.media("new")
+        assert not (root / "Campaign").exists()
+        production.apply = True
+        production.media("new")
+        (root / "Campaign/fonts.txt").unlink()
+        assert not production.media("manifest")
+        assert not production.media("archive-check")
+        (root / "Campaign/05_Motion/motion.json").write_text("{}")
+        assert production.media("archive-check")
+        tools.apply = True
+        private = home / ".config/zed/settings.json"
+        private.parent.mkdir(parents=True, exist_ok=True)
+        private.write_text('{"theme":"custom","auto_install_extensions":{"toml":false}}')
+        tools.editors("extensions")
+        config = json.loads(private.read_text())
+        assert config["theme"] == "custom" and config["auto_install_extensions"] == dict(
+            toml=False, lua=True
+        )
+        tools.editors("snippets")
+        for app in ("zed", "nvim"):
+            assert json.loads((home / ".config" / app / "snippets/python.json").read_text())[
+                "Guard main"
+            ]
+    print("Theme, bar, archive tamper detection, extensions and snippet fixtures passed")
