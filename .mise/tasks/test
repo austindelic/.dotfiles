@@ -1,6 +1,13 @@
 #!/bin/zsh -ef
 #MISE description="Test deployment and app edit capture in a temporary home"
 set -o pipefail
+# An accidental force-add would otherwise copy private state into the fixture.
+ignored=$(git ls-files --cached --ignored --exclude-per-directory=.gitignore)
+if [[ -n $ignored ]]; then
+  print -u2 'Tracked files match repository ignore rules. Review the listed paths.'
+  print -ru2 -- "$ignored"
+  exit 1
+fi
 home=$(mktemp -d)
 trap 'rm -rf -- "$home"' EXIT
 repo=$home/.dotfiles
@@ -17,6 +24,9 @@ cp "$repo/mise/.env.example" "$repo/mise/.env"
 rm -f "$repo/.mise.toml" "$repo/mise.lock" "$repo/mise/mise.lock"
 print '[settings]\nexperimental = true' > "$repo/mise/config.toml"
 
+# Model files generated after checkout. They must stay out of deployment.
+touch "$repo"/{gh/hosts.yml,nvim/debug.log,mise/config.toml.before-test,zsh/config/.zcompdump,zsh/config/.zshrc.zwc.old}
+
 isolated() {
   env -i HOME="$home" USER="$USER" PATH="/opt/homebrew/bin:/usr/bin:/bin" \
     MISE_OFFLINE=1 "$@"
@@ -24,6 +34,14 @@ isolated() {
 cd "$home"
 isolated env MISE_CONFIG_DIR="$repo/mise" mise -q dot apply >/dev/null
 isolated mise dot status --json | jq -e '.files | length > 0 and all(.state == "applied")' >/dev/null
+for file in .config/{gh/hosts.yml,nvim/debug.log,mise/config.toml.before-test,zsh/.zcompdump,zsh/.zshrc.zwc.old}; do
+  if [[ -e $file || -L $file ]]; then
+    print -u2 "Unexpected deployment of $file"
+    exit 1
+  fi
+done
+[[ ! -d "Library/Application Support/zen/Profiles" ]]
+[[ -L .config/nvim/init.lua && -L .config/nvim/lua/config/keymaps.lua ]]
 [[ -L .zshenv && -L .config/zsh/.zshrc.d/dots.zsh && -L .config/mise/.env ]]
 [[ -f .agents/skills/find-docs/SKILL.md && ! -e .codex/config.toml ]]
 [[ .codex/AGENTS.md -ef "$repo/agents/AGENTS.md" && .claude/CLAUDE.md -ef "$repo/agents/CLAUDE.md" ]]

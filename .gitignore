@@ -1,5 +1,4 @@
-### .gitignore
-
+# Shell state and generated code
 .zcompcache/
 .zsh_sessions/
 .zcompdump*
@@ -10,15 +9,31 @@
 *.local.zsh
 *.zwc
 *.zwc.old
+
+# Local caches, scratch files and reports
 .DS_Store
-.env
+__pycache__/
+*.py[cod]
+/reports/
+/research_notes/
 
 # Rewritten by apps, or specific to this Mac
-codex/config.toml
-gh/hosts.yml
+.env
+/codex/config.toml
+/gh/hosts.yml
 *.local.toml
 *.tns-backup.*
 *.before-*
 
 # Personal skills, examples and local agent settings
 /agents/private/
+
+# Neovim scratch files
+/nvim/**/tt.*
+/nvim/**/.tests
+/nvim/doc/tags
+/nvim/**/debug
+/nvim/**/.repro
+/nvim/**/foo.*
+/nvim/**/*.log
+/nvim/**/data

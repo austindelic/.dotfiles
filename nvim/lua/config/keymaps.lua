@@ -1,6 +1,3 @@
--- Keymaps are automatically loaded on the VeryLazy event
--- Default keymaps that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/keymaps.lua
--- Add any additional keymaps here
 local keymap_set = vim.keymap.set
 local opts = { noremap = true, silent = true }
 keymap_set("n", "<leader>h", Snacks.dashboard.open, { desc = "Open mini starter" })
