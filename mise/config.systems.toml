@@ -1,7 +1,7 @@
 [env]
 # Native builds and bindgen use the active mise Clang toolchain.
 CC = { value = "{{ tools.clang.path }}/bin/clang", tools = true }
-CXX = { value = "{{ tools.clang.path }}/bin/clang++", tools = true }
+CXX = { value = "{{ tools.clang.path }}/bin/clang++-{{ tools.clang.version | split(pat='.') | first }}", tools = true }
 CLANG_PATH = { value = "{{ tools.clang.path }}/bin/clang", tools = true }
 # LLVM needs the platform SDK headers on macOS.
 SDKROOT = { default = "{% if os() == 'macos' %}{{ exec(command='xcrun --show-sdk-path') }}{% endif %}" }

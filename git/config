@@ -3,3 +3,8 @@
     rebase = true
 [rebase]
     autoStash = true
+# Keep identities and signing settings in private files.
+[includeIf "gitdir:~/work/"]
+    path = ~/.config/git/work.local
+[includeIf "gitdir:~/Projects/"]
+    path = ~/.config/git/personal.local

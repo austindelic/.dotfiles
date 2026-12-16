@@ -1,8 +1,17 @@
 #!/bin/zsh -ef
-#MISE description="Search tracked settings, key bindings, aliases and functions"
-#USAGE arg "[query]" help="Literal search text, or omit to open fzf"
-if [[ -n ${usage_query:-} ]]; then
-  exec git grep -nIFi -e "$usage_query" -- zsh .mise/tasks git tmux ghostty zed nvim karabiner yazi mise/'*.toml' ':!mise/.mise/*'
+#MISE description="Search tracked text and open the selected line in Zed"
+#USAGE arg "[query]" help="Literal text"
+#USAGE flag "--open" help="Choose a result with fzf and open it"
+paths=(. ':!mise/.mise/**' ':!**/*.lock' ':!**/*-lock.json' ':!*.icns' ':!wallpapers/**')
+if [[ -n $usage_query && ${usage_open:-false} != true ]]; then
+  exec git grep -nIFi -e "$usage_query" -- "$paths[@]"
 fi
-git grep -nI -e '[^[:space:]]' -- zsh .mise/tasks git tmux ghostty zed nvim karabiner yazi mise/'*.toml' ':!mise/.mise/*' |
-  fzf --delimiter=: --preview='bat -n --color=always --highlight-line {2} -- {1}' --preview-window='+{2}/2'
+row=$(git grep -nIFi -e "${usage_query:-}" -- "$paths[@]" |
+  fzf --delimiter=: --preview='bat -n --color=always --highlight-line {2} -- {1}' --preview-window='+{2}/2') || exit
+if [[ ${usage_open:-false} == true ]]; then
+  file=${row%%:*}
+  line=${row#*:}
+  line=${line%%:*}
+  [[ -f $file && $line == <-> ]] || exit 2
+  zed "$PWD/$file:$line"
+else print -r -- "$row"; fi

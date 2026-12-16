@@ -1,0 +1,17 @@
+#!/bin/zsh -ef
+#MISE description="Audit remaps, shortcut definitions and terminal configuration"
+#USAGE flag "--probe" help="Read one non-secret test chord in the foreground"
+if [[ ${usage_probe:-false} == true ]]; then
+  [[ -t 0 ]] || exit 2
+  print 'Press one test chord, never a password'
+  read -rs -k 1 -t 10 key
+  while read -rs -k 1 -t 0.05 next; do key+=$next; done
+  print -rn -- "$key" | od -An -tx1
+  exit
+fi
+jq -r '.profiles[] | select(.selected) | .complex_modifications.rules[] |
+  [if .enabled == false then "disabled" else "enabled" end, .description,
+   ([.manipulators[].from.key_code // empty]|unique|join(",")),
+   ([.manipulators[].conditions[]?.type]|unique|join(","))] | @tsv' karabiner/karabiner.json
+git grep -inE 'bindkey|^keybind|Ctrl (Space|p)|shift-(up|left|right)|cmd-k shift' -- ghostty/config zellij/config.kdl zsh/config/.zshrc.d zed/keymap.json nvim/lua/config/keymaps.lua
+if (( $+commands[ghostty] )); then ghostty +validate-config >/dev/null; fi

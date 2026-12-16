@@ -1,0 +1,9 @@
+[[mgr.prepend_keymap]]
+on = ["g", "Z"]
+run = '''shell -- zed "$@"'''
+desc = "Open selected paths in Zed"
+
+[[mgr.prepend_keymap]]
+on = ["g", "Y"]
+run = '''shell -- printf '%s\n' "$@" | pbcopy'''
+desc = "Copy selected paths"

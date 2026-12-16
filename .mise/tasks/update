@@ -1,6 +1,10 @@
 #!/bin/zsh -ef
 #MISE description="Preview mise tool and declared package upgrades"
 #USAGE flag "--apply" help="Upgrade tools and installed packages within configured constraints"
+print 'Scope includes active mise profiles plus configured Homebrew formulae and casks'
+.mise/tasks/profiles
+print 'Release age exceptions'
+grep -h 'minimum_release_age' mise/config{,.creative}.toml
 flags=(--dry-run)
 if [[ ${usage_apply:-false} == true ]]; then
   usage_apply=true .mise/tasks/snapshot
@@ -8,3 +12,8 @@ if [[ ${usage_apply:-false} == true ]]; then
 fi
 mise upgrade --no-prune "${flags[@]}"
 mise bootstrap packages upgrade "${flags[@]}"
+if [[ ${usage_apply:-false} == true ]]; then
+  git diff --stat -- mise.lock mise
+  .mise/tasks/doctor
+  .mise/tasks/shell-test
+fi

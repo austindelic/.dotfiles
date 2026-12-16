@@ -1,0 +1,26 @@
+#!/bin/zsh -ef
+#MISE description="Review Neovim lock drift and Yazi flavor installation"
+#USAGE flag "--apply" help="Seed a missing Neovim lock and install missing Yazi packages"
+#USAGE flag "--smoke" help="Check Neovim startup with isolated state and a prepared plugin cache"
+lock=${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy-lock.json
+jq -e 'length > 0 and all(.[]; .commit | test("^[0-9a-f]{40}$"))' .mise/nvim-lock.json >/dev/null
+if [[ ! -e $lock && ! -L $lock ]]; then
+  print 'Seed Neovim lock'
+  if [[ ${usage_apply:-false} == true ]]; then mkdir -p "$lock:h"; install -m 600 .mise/nvim-lock.json "$lock"; fi
+elif ! cmp -s .mise/nvim-lock.json "$lock"; then print 'Review Neovim plugin changes before updating the lock'; fi
+if [[ ! -f $HOME/.config/yazi/flavors/gruvbox-dark.yazi/flavor.toml ]]; then
+  print 'Install declared Yazi packages'
+  if [[ ${usage_apply:-false} == true ]]; then ya pkg install; fi
+fi
+if [[ ${usage_smoke:-false} == true ]]; then
+  [[ -d $lock:h/lazy/lazy.nvim ]] || { print -u2 'Prepare Neovim plugins first'; exit 1; }
+  tmp=$(mktemp -d)
+  trap 'rm -rf -- "$tmp"' EXIT
+  mkdir -p "$tmp/data/nvim" "$tmp/config"
+  ln -s "$PWD/nvim" "$tmp/config/nvim"
+  cp .mise/nvim-lock.json "$tmp/data/nvim/lazy-lock.json"
+  cp -cR "$lock:h/lazy" "$tmp/data/nvim/"
+  export XDG_DATA_HOME=$tmp/data XDG_CONFIG_HOME=$tmp/config XDG_STATE_HOME=$tmp/state XDG_CACHE_HOME=$tmp/cache
+  export GIT_ALLOW_PROTOCOL=file DOTS_NVIM_SMOKE=1
+  nvim --headless -i NONE -n '+lua local ok,err=pcall(function() require("config.keymaps"); assert(vim.g.colors_name); assert(vim.fn.maparg("<leader>mt","n")~=""); require("telescope").load_extension("fzf"); assert(vim.v.errmsg=="",vim.v.errmsg) end); if not ok then print(err); vim.cmd("cquit") end' +qa
+fi

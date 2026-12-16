@@ -1,0 +1,10 @@
+#!/bin/zsh -ef
+#MISE description="Project context, trust, handoff, capabilities, model status or disposable checkout"
+#USAGE arg "[mode]" default="summary" help="summary, trust, handoff, tools, model or worktree"
+#USAGE flag "--model <name>" help="Installed Ollama model tag on loopback"
+#USAGE flag "--goal <text>" help="Handoff goal"
+#USAGE flag "--checks <text>" help="Checks run and result"
+#USAGE flag "--risk <text>" help="Remaining risk"
+#USAGE flag "--next <text>" help="Next action"
+#USAGE flag "--apply" help="Save a private handoff or create a detached checkout"
+exec python3 .mise/lib/context.py
