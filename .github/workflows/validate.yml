@@ -23,5 +23,4 @@ jobs:
           mise exec -- prek run --all-files
           mise exec -- gitleaks git --redact --no-banner
           mise run test
-          /bin/zsh -f .mise/lib/check-projects.zsh
-          /bin/zsh -f .mise/lib/check-helpers.zsh
+          mise run shell-test --portable

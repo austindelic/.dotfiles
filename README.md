@@ -92,7 +92,7 @@ Outside Zsh, use `mise -C ~/.dotfiles run doctor` or another task name.
 | `dots test` | Test file deployment and edit capture in a temporary home without installing tools. |
 | `dots bench` | Measure Zsh prompt, first command, typing, Tab and directory changes in a PTY. |
 | `dots plugins` | Preview pinned Sheldon plugins. Add `--apply` to generate the bundle. |
-| `dots shell-test` | Test interactive shells and isolated developer workflows on a provisioned Mac. |
+| `dots shell-test` | Test interactive shells and developer workflows. Use `--portable` for just the isolated CI fixtures. |
 | `dots edit` | Open the repo in Zed. |
 | `dots upgrade` | Alias for `dots update`, with identical preview and apply behaviour. |
 | `dots restore` | Preview restoring Karabiner from this checkout. Applying saves the current file first. |

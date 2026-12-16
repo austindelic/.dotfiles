@@ -50,6 +50,12 @@ def check(fd, expect):
     expect(READY)
     colors, suggestion = map(int, (root/'editor').read_text().split())
     assert colors and suggestion, 'Expected highlighting and a visible autosuggestion'
+    # Inspect the completed command without executing the selected task.
+    send('_inspect() { print -r -- "$BUFFER" > "$TEST_ROOT/buffer"; BUFFER=""; zle accept-line }')
+    expect(READY)
+    os.write(fd, b' dots shell-test --por\t\x18Q')
+    expect(READY)
+    assert (root/'buffer').read_text().strip() == 'dots shell-test --portable'
     send('fc -P')
     expect(READY)
     send('export FZF_DEFAULT_OPTS=--filter=nonexistent_action_42')
