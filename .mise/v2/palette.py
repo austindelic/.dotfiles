@@ -145,7 +145,7 @@ def choose(rows):
     ).stdout.strip()
 
 
-if __name__ == "__main__":
+def main():
     action = arg("action", "menu")
     if action == "menu":
         action = choose([*sources, *special])
@@ -168,3 +168,7 @@ if __name__ == "__main__":
                 print(git(caller, "show", "--stat", row.split()[0]))
             else:
                 print(row)
+
+
+if __name__ == "__main__":
+    main()

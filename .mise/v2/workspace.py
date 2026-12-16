@@ -133,6 +133,8 @@ def main():
         if not identity:
             sys.exit("Service exited during launch")
         save(record, dict(pid=p.pid, identity=identity, task=task, session=session))
+    # Allow stop and reconnect while the frontend is attached.
+    lock.close()
     for app in item.get("apps", []):
         if app == "Zed":
             run("zed", caller)

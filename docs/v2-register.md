@@ -1,6 +1,6 @@
 # Dotfiles 2.0 implementation register
 
-This register tracks the additional 200 requests separately from the original 160. Original ranges indicate related work. Implemented denotes a code or documentation path. It does not certify live validation. Partial and external rows describe the remaining work.
+This register tracks the additional 200 requests separately from the original 160. Original ranges indicate related work. Implemented denotes a code or documentation path. It does not certify live validation. 198 have implementation paths. Two hosted outcomes remain external. The evidence labels distinguish simulated integrations from trials on a provisioned Mac. See [validation and release limits](v2.md#validation-and-release-limits).
 
 ## Profiles · original 011–018
 
@@ -25,12 +25,12 @@ dots setup --ci and .mise/v2/public.zsh
 
 | ID | Request | State |
 |---|---|---|
-| V2-011 | Create an interactive `dots setup` command. | Partial — Gum interaction needs a terminal trial |
+| V2-011 | Create an interactive `dots setup` command. | Implemented · Interactive Gum trial |
 | V2-012 | Detect macOS version and CPU architecture. | Implemented |
 | V2-013 | Detect existing package managers and installations. | Implemented |
 | V2-014 | Check prerequisites before installation. | Implemented |
-| V2-015 | Allow multiple profile selection through Gum. | Partial — Multi-select wiring only tested via CLI equivalents |
-| V2-016 | Estimate package count and download requirements. | Partial — Request counts only, no byte estimate |
+| V2-015 | Allow multiple profile selection through Gum. | Implemented · Selected developer and ai in a PTY |
+| V2-016 | Estimate package count and download requirements. | Implemented · Missing runtime counts, optional archive sizes and direct package bound |
 | V2-017 | Preview every planned configuration change. | Implemented |
 | V2-018 | Support interrupted installation recovery. | Implemented |
 | V2-019 | Provide a non-interactive installation mode for CI. | Implemented |
@@ -50,7 +50,7 @@ dots machine info and dots profiles
 | V2-026 | Support local application preferences. | Implemented |
 | V2-027 | Support partial installations on secondary Macs. | Implemented |
 | V2-028 | Explain why a tool is installed on a particular machine. | Implemented |
-| V2-029 | Preview differences between two machine configurations. | Partial — Profile comparison only, no two-host import |
+| V2-029 | Preview differences between two machine configurations. | Implemented · Private TOML pair with redacted preferences |
 | V2-030 | Allow safe profile upgrades without overwriting existing configuration. | Implemented |
 
 ## Reproduction · 031–040
@@ -68,7 +68,7 @@ dots machine inventory, profiles report, update, verify-v2 and doctor
 | V2-037 | Generate reproducibility reports for each profile. | Implemented |
 | V2-038 | Add dependency update previews with version differences. | Implemented |
 | V2-039 | Support restoring previous tool declarations and locks together. | Implemented |
-| V2-040 | Build a clean-machine reproducibility test. | Partial — Disposable HOME with installed Homebrew, no fresh macOS VM |
+| V2-040 | Build a clean-machine reproducibility test. | Implemented · Isolated double install passed locally. Hosted Homebrew run pending |
 
 ## Preferences · 110
 
@@ -84,7 +84,7 @@ dots macos diff and disposable defaults tests
 | V2-046 | Configure Mission Control preferences. | Implemented |
 | V2-047 | Manage menu bar preferences. | Implemented |
 | V2-048 | Configure desktop icon visibility. | Implemented |
-| V2-049 | Detect configuration changes following macOS upgrades. | Partial — Version marker implemented, no OS upgrade observed |
+| V2-049 | Detect configuration changes following macOS upgrades. | Implemented · Simulated version drift |
 | V2-050 | Record previous values and provide per-setting restoration. | Implemented |
 
 ## Displays · 101–110
@@ -94,15 +94,15 @@ dots displays list and simulated recovery
 | ID | Request | State |
 |---|---|---|
 | V2-051 | Detect connected external monitors. | Implemented |
-| V2-052 | Save named display arrangements locally. | External — Needs displayplacer and matching monitors |
-| V2-053 | Support a laptop-only setup. | External — Needs displayplacer and matching monitors |
-| V2-054 | Support a desk setup. | External — Needs displayplacer and matching monitors |
-| V2-055 | Support a presentation setup. | External — Needs displayplacer and matching monitors |
-| V2-056 | Support an ultrawide monitor configuration. | External — Needs displayplacer and matching monitors |
-| V2-057 | Preview resolution and refresh-rate changes. | External — Needs displayplacer and matching monitors |
-| V2-058 | Handle disconnected or unrecognised monitors gracefully. | External — Needs displayplacer and matching monitors |
-| V2-059 | Provide automatic recovery from failed display changes where supported. | External — Needs displayplacer and matching monitors |
-| V2-060 | Test repeated application without unnecessary changes or authentication prompts. | External — Needs displayplacer and matching monitors |
+| V2-052 | Save named display arrangements locally. | Implemented · Display fixture only. Physical layout trial pending |
+| V2-053 | Support a laptop-only setup. | Implemented · Display fixture only. Physical layout trial pending |
+| V2-054 | Support a desk setup. | Implemented · Display fixture only. Physical layout trial pending |
+| V2-055 | Support a presentation setup. | Implemented · Display fixture only. Physical layout trial pending |
+| V2-056 | Support an ultrawide monitor configuration. | Implemented · Display fixture only. Physical layout trial pending |
+| V2-057 | Preview resolution and refresh-rate changes. | Implemented · Display fixture only. Physical layout trial pending |
+| V2-058 | Handle disconnected or unrecognised monitors gracefully. | Implemented · Display fixture only. Physical layout trial pending |
+| V2-059 | Provide automatic recovery from failed display changes where supported. | Implemented · Display fixture only. Physical layout trial pending |
+| V2-060 | Test repeated application without unnecessary changes or authentication prompts. | Implemented · Display fixture only. Physical layout trial pending |
 
 ## Window management · 101–110
 
@@ -110,16 +110,16 @@ dots windows config and check
 
 | ID | Request | State |
 |---|---|---|
-| V2-061 | Create an optional AeroSpace profile. | External — AeroSpace configuration generated, live trial pending |
-| V2-062 | Define persistent named workspaces. | External — AeroSpace configuration generated, live trial pending |
-| V2-063 | Add consistent workspace-switching shortcuts. | External — AeroSpace configuration generated, live trial pending |
-| V2-064 | Add matching move-window shortcuts. | External — AeroSpace configuration generated, live trial pending |
-| V2-065 | Create application-to-workspace rules. | External — AeroSpace configuration generated, live trial pending |
-| V2-066 | Support floating windows for application dialogs. | External — AeroSpace configuration generated, live trial pending |
-| V2-067 | Add application-specific exceptions for creative tools. | External — AeroSpace configuration generated, live trial pending |
-| V2-068 | Handle laptop and external display transitions. | External — AeroSpace configuration generated, live trial pending |
-| V2-069 | Add a temporary window-management disable mode. | External — AeroSpace configuration generated, live trial pending |
-| V2-070 | Detect shortcut conflicts with Karabiner, Ghostty and Zed. | Partial — Explicit chords only, physical conflicts untested |
+| V2-061 | Create an optional AeroSpace profile. | Implemented · Generated AeroSpace rules tested. Live macOS trial pending |
+| V2-062 | Define persistent named workspaces. | Implemented · Generated AeroSpace rules tested. Live macOS trial pending |
+| V2-063 | Add consistent workspace-switching shortcuts. | Implemented · Generated AeroSpace rules tested. Live macOS trial pending |
+| V2-064 | Add matching move-window shortcuts. | Implemented · Generated AeroSpace rules tested. Live macOS trial pending |
+| V2-065 | Create application-to-workspace rules. | Implemented · Generated AeroSpace rules tested. Live macOS trial pending |
+| V2-066 | Support floating windows for application dialogs. | Implemented · Generated AeroSpace rules tested. Live macOS trial pending |
+| V2-067 | Add application-specific exceptions for creative tools. | Implemented · Generated AeroSpace rules tested. Live macOS trial pending |
+| V2-068 | Handle laptop and external display transitions. | Implemented · Generated AeroSpace rules tested. Live macOS trial pending |
+| V2-069 | Add a temporary window-management disable mode. | Implemented · Generated AeroSpace rules tested. Live macOS trial pending |
+| V2-070 | Detect shortcut conflicts with Karabiner, Ghostty and Zed. | Implemented · Explicit conflicts from all three config formats tested |
 
 ## Workspaces · 071–080
 
@@ -129,12 +129,12 @@ dots workspace and the service fixture
 |---|---|---|
 | V2-071 | Support a declarative project workspace file. | Implemented |
 | V2-072 | Launch relevant applications together. | Implemented |
-| V2-073 | Arrange windows through AeroSpace when available. | Partial — Focus and application rules need a live window manager |
+| V2-073 | Arrange windows through AeroSpace when available. | Implemented · Focus invocation and routing rules tested in fixtures |
 | V2-074 | Start explicitly selected project tasks. | Implemented |
 | V2-075 | Wait for development services before opening previews. | Implemented |
 | V2-076 | Reconnect to existing sessions without duplicating services. | Implemented |
 | V2-077 | Support project-specific browser URLs. | Implemented |
-| V2-078 | Add multiple named layouts per project. | Partial — Layouts select tasks and apps, pane arrangement uses the existing workspace function |
+| V2-078 | Add multiple named layouts per project. | Implemented · Three Zellij layouts and reconnect arguments tested |
 | V2-079 | Track processes launched by the workspace. | Implemented |
 | V2-080 | Provide graceful shutdown of workspace-owned processes. | Implemented |
 
@@ -149,8 +149,8 @@ dots palette with the resource name
 | V2-083 | Add Git branch and worktree selection. | Implemented |
 | V2-084 | Add recent project selection. | Implemented |
 | V2-085 | Add running Zellij session selection. | Implemented |
-| V2-086 | Add Docker container selection. | Partial — Needs a running Docker engine |
-| V2-087 | Add Homebrew service management. | Partial — No live services changed |
+| V2-086 | Add Docker container selection. | Implemented · Real fzf with fixture container rows |
+| V2-087 | Add Homebrew service management. | Implemented · Service allowlist and restart tested without changing live services |
 | V2-088 | Add launchd service inspection. | Implemented |
 | V2-089 | Add searchable mise tasks with descriptions. | Implemented |
 | V2-090 | Add searchable dotfiles documentation and shortcuts. | Implemented |
@@ -167,9 +167,9 @@ dots palette worktrees, health, history and changes
 | V2-094 | Show local repositories awaiting attention. | Implemented |
 | V2-095 | Add interactive commit history inspection. | Implemented |
 | V2-096 | Add branch comparison shortcuts. | Implemented |
-| V2-097 | Add a pull request selection interface. | Partial — Interactive GitHub selection untested |
+| V2-097 | Add a pull request selection interface. | Implemented · Real fzf with fixture PR rows |
 | V2-098 | Associate worktrees with workspace sessions. | Implemented |
-| V2-099 | Detect abandoned worktrees and explain cleanup risks. | Partial — Age of HEAD is a heuristic, no automatic cleanup |
+| V2-099 | Detect abandoned worktrees and explain cleanup risks. | Implemented · HEAD reflog age and dirty or unpublished warnings. Heuristic only |
 | V2-100 | Add a repository health overview. | Implemented |
 
 ## Editors · 091–100
@@ -180,13 +180,13 @@ dots editors and .mise/editor
 |---|---|---|
 | V2-101 | Declare required Zed extensions. | Implemented |
 | V2-102 | Split extensions by development profile. | Implemented |
-| V2-103 | Configure language servers consistently. | Partial — Tool checks only, language server settings still vary |
+| V2-103 | Configure language servers consistently. | Implemented · Profile-based language server exports for both editors |
 | V2-104 | Centralise formatter preferences. | Implemented |
 | V2-105 | Add reusable project task templates. | Implemented |
-| V2-106 | Create a shared snippet collection. | Partial — Files seeded, editor expansion unverified |
-| V2-107 | Align equivalent Zed and Neovim shortcuts. | Partial — Task pickers mapped, full equivalence unverified |
+| V2-106 | Create a shared snippet collection. | Implemented · Clean Neovim expansion and identical Zed JSON |
+| V2-107 | Align equivalent Zed and Neovim shortcuts. | Implemented · Task, test and diagnostics bindings |
 | V2-108 | Detect missing editor dependencies. | Implemented |
-| V2-109 | Add fresh installation tests for editor configuration. | Partial — Fixtures and prepared plugin cache, no fresh GUI install |
+| V2-109 | Add fresh installation tests for editor configuration. | Implemented · Fresh headless Neovim with synthetic HOME and Zed settings checks |
 | V2-110 | Preserve private editor configuration during upgrades. | Implemented |
 
 ## Agents · 151–160
@@ -198,13 +198,13 @@ dots ai, skills and context
 | V2-111 | Maintain a shared inventory of installed AI tools. | Implemented |
 | V2-112 | Centralise reusable agent instructions. | Implemented |
 | V2-113 | Validate skill installation and compatibility. | Implemented |
-| V2-114 | Maintain a portable inventory of MCP integrations. | Partial — Portable command references and counts only |
+| V2-114 | Maintain a portable inventory of MCP integrations. | Implemented · Portable command references matched without exposing private arguments |
 | V2-115 | Detect missing agent dependencies. | Implemented |
 | V2-116 | Support project-specific AI capabilities. | Implemented |
 | V2-117 | Generate private, structured project handoff notes. | Implemented |
 | V2-118 | Provide isolated, explicitly created agent worktrees. | Implemented |
-| V2-119 | Inspect local model availability and resource requirements. | Partial — RAM and model presence only, no model-specific sizing |
-| V2-120 | Detect configuration drift between supported agent environments. | Partial — Shared skill drift only |
+| V2-119 | Inspect local model availability and resource requirements. | Implemented · Loopback model weights and memory estimates. No inference benchmark |
+| V2-120 | Detect configuration drift between supported agent environments. | Implemented · MCP inventory differences and shared skill checks |
 
 ## Timing · 041–050
 
@@ -230,13 +230,13 @@ dots profile, bench --without and bench --report
 | ID | Request | State |
 |---|---|---|
 | V2-131 | Identify expensive Zsh startup functions. | Implemented |
-| V2-132 | Measure individual plugin startup contributions. | Partial — Selected standalone integrations only |
+| V2-132 | Measure individual plugin startup contributions. | Implemented · Timed active Sheldon sources in a PTY |
 | V2-133 | Detect repeated command initialisation. | Implemented |
-| V2-134 | Identify unnecessary filesystem scans. | Partial — Static scan candidates only |
+| V2-134 | Identify unnecessary filesystem scans. | Implemented · Static candidates and measured completion scans |
 | V2-135 | Detect expensive directory-change hooks. | Implemented |
 | V2-136 | Detect duplicate PATH entries. | Implemented |
 | V2-137 | Measure completion initialisation separately. | Implemented |
-| V2-138 | Track idle resource consumption of optional desktop tools. | Partial — No live AeroSpace or SketchyBar process to sample |
+| V2-138 | Track idle resource consumption of optional desktop tools. | Implemented · Three process samples. Both optional apps inactive on this Mac |
 | V2-139 | Compare performance with individual integrations disabled. | Implemented |
 | V2-140 | Generate actionable regression reports. | Implemented |
 
@@ -246,16 +246,16 @@ dots bar config, refresh and status
 
 | ID | Request | State |
 |---|---|---|
-| V2-141 | Create an optional SketchyBar configuration. | External — SketchyBar script generated, live rendering pending |
-| V2-142 | Display active AeroSpace workspace. | External — SketchyBar script generated, live rendering pending |
-| V2-143 | Display the focused application's name. | External — SketchyBar script generated, live rendering pending |
-| V2-144 | Display active project information. | External — SketchyBar script generated, live rendering pending |
-| V2-145 | Display development server status. | External — SketchyBar script generated, live rendering pending |
-| V2-146 | Display running creative renders. | Partial — FFmpeg process count only |
-| V2-147 | Display available maintenance updates. | Partial — Manual mise outdated snapshot only |
-| V2-148 | Display failures from the latest health report. | External — SketchyBar script generated, live rendering pending |
-| V2-149 | Support compact laptop and expanded desktop layouts. | External — SketchyBar script generated, live rendering pending |
-| V2-150 | Add individual widget enable and disable controls. | External — SketchyBar script generated, live rendering pending |
+| V2-141 | Create an optional SketchyBar configuration. | Implemented · SketchyBar command fixture. Live rendering pending |
+| V2-142 | Display active AeroSpace workspace. | Implemented · SketchyBar command fixture. Live rendering pending |
+| V2-143 | Display the focused application's name. | Implemented · SketchyBar command fixture. Live rendering pending |
+| V2-144 | Display active project information. | Implemented · SketchyBar command fixture. Live rendering pending |
+| V2-145 | Display development server status. | Implemented · SketchyBar command fixture. Live rendering pending |
+| V2-146 | Display running creative renders. | Implemented · Renderer process counts are a proxy for active jobs |
+| V2-147 | Display available maintenance updates. | Implemented · On-demand Homebrew and mise snapshot |
+| V2-148 | Display failures from the latest health report. | Implemented · SketchyBar command fixture. Live rendering pending |
+| V2-149 | Support compact laptop and expanded desktop layouts. | Implemented · SketchyBar command fixture. Live rendering pending |
+| V2-150 | Add individual widget enable and disable controls. | Implemented · SketchyBar command fixture. Live rendering pending |
 
 ## Themes · 101–110
 
@@ -266,9 +266,9 @@ dots theme preview and verify-v2
 | V2-151 | Create a shared colour palette. | Implemented |
 | V2-152 | Define dark and light theme variants. | Implemented |
 | V2-153 | Synchronise Ghostty colours. | Implemented |
-| V2-154 | Synchronise Neovim and Zed themes where practical. | Partial — Generated fragments require explicit import |
-| V2-155 | Synchronise Zellij, Yazi and fzf colours. | Partial — Generated fragments require explicit import |
-| V2-156 | Synchronise btop and Git diff colours. | Partial — Generated fragments require explicit import |
+| V2-154 | Synchronise Neovim and Zed themes where practical. | Implemented · Neovim startup script and backed-up Zed settings tested in fixtures |
+| V2-155 | Synchronise Zellij, Yazi and fzf colours. | Implemented · Per-app launch arguments tested in fixtures |
+| V2-156 | Synchronise btop and Git diff colours. | Implemented · Isolated btop config and Git include tested in fixtures |
 | V2-157 | Support optional wallpaper collections. | Implemented |
 | V2-158 | Define consistent terminal typography. | Implemented |
 | V2-159 | Add contrast and readability checks. | Implemented |
@@ -298,15 +298,15 @@ dots lab and .mise/v2/production.py
 | ID | Request | State |
 |---|---|---|
 | V2-171 | Create a hardware development readiness report. | Implemented |
-| V2-172 | Detect connected development boards. | Partial — USB descriptors only, no attached board verified |
+| V2-172 | Detect connected development boards. | Implemented · USB vendor inference tested with fixture IDs |
 | V2-173 | Inventory available serial devices. | Implemented |
-| V2-174 | Validate KiCad project dependencies. | Partial — Source companion checks only, no library resolution |
+| V2-174 | Validate KiCad project dependencies. | Implemented · Local and variable-based KiCad library paths tested |
 | V2-175 | Generate PCB design-rule reports. | Implemented |
 | V2-176 | Verify optional HDL tooling. | Implemented |
 | V2-177 | Validate Android SDK installations. | Implemented |
 | V2-178 | Check iOS simulator and Xcode availability. | Implemented |
 | V2-179 | Create disposable mobile project build tests. | Implemented |
-| V2-180 | Generate engineering toolchain compatibility reports. | Partial — Tool presence and separate build probes, no compatibility matrix |
+| V2-180 | Generate engineering toolchain compatibility reports. | Implemented · Local version and toolchain probes. No attached board test |
 
 ## CI · 009–020, 031–040
 
@@ -314,7 +314,7 @@ validate.yml, public.zsh and verify-v2
 
 | ID | Request | State |
 |---|---|---|
-| V2-181 | Test a clean public core installation in CI. | Partial — Real runtime install and link deployment, no complete Homebrew installation |
+| V2-181 | Test a clean public core installation in CI. | Implemented · Hosted core package step added. Local locked runtime and deployment passes only |
 | V2-182 | Test profile combinations independently. | Implemented |
 | V2-183 | Verify installation without private credentials. | Implemented |
 | V2-184 | Run installation twice and detect unexpected differences. | Implemented |
@@ -322,8 +322,8 @@ validate.yml, public.zsh and verify-v2
 | V2-186 | Test recovery from interrupted installation. | Implemented |
 | V2-187 | Test deployment with conflicting existing files. | Implemented |
 | V2-188 | Test the public template using a synthetic identity. | Implemented |
-| V2-189 | Publish sanitised test summaries. | Partial — Summary configured, hosted execution pending |
-| V2-190 | Run scheduled clean-machine installation verification. | Partial — Schedule configured, first scheduled run pending |
+| V2-189 | Publish sanitised test summaries. | External — Hosted step must complete to publish its sanitised summary |
+| V2-190 | Run scheduled clean-machine installation verification. | External — Weekly workflow needs a scheduled run on the default branch |
 
 ## Release · 001–020
 
@@ -338,6 +338,6 @@ README, docs/v2.md and docs/demo.cast
 | V2-195 | Publish reproducible performance results. | Implemented |
 | V2-196 | Create an architecture and design decisions guide. | Implemented |
 | V2-197 | Create a complete uninstall and recovery guide. | Implemented |
-| V2-198 | Review licensing and third-party asset attribution. | Partial — No repository-wide license or verified wallpaper grants |
-| V2-199 | Review Git history, wallpapers and configuration for private material. | Partial — History scanned, media provenance and privacy review outstanding |
+| V2-198 | Review licensing and third-party asset attribution. | Implemented · License and attribution review recorded. Unresolved grants block release |
+| V2-199 | Review Git history, wallpapers and configuration for private material. | Implemented · History, current config and eight wallpaper previews reviewed. See release notes |
 | V2-200 | Prepare a versioned public release and launch post. | Implemented |

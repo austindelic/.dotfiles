@@ -201,3 +201,22 @@ Four cold pairs ran at 71.8 to 78.5. The median first command improved
 23% warm and 65% cold. Repeated typing improved 69% warm. The warm no-op,
 worst first key, cold Tab and cold submission regressed. The warm prompt
 appeared in 40 ms, but the queued command still took about a second.
+
+## 17 December 2026 · startup and directory hooks
+
+On the same Mac, alternate the previous and revised global mise configuration and Sheldon bundle. Give each side its own warm cache. Keep project activation, Zoxide and Atuin enabled. The previous SDK template invoked xcrun. The new one resolves the selected Xcode SDK directly when possible. The generated Git help widget now invokes its helper on demand and the matching Atuin 18 hook disowns its history writer directly.
+
+| Median ms | Before | After |
+|---|---:|---:|
+| Zsh initialization, interactive command mode | 230.2 | 210.1 |
+| CPU time for that shell and waited children | 169.7 | 151.9 |
+| First command in a login PTY | 385.3 | 406.9 |
+| First simple Tab | 1.9 | 1.1 |
+| Change to /tmp | 109.7 | 104.5 |
+| Return home | 99.5 | 89.5 |
+| Enter dotfiles | 106.5 | 103.3 |
+| Enter zsh subdirectory | 116.6 | 104.1 |
+
+The command-mode test used 20 samples per side after warmup and verified Sheldon, SDKROOT and the mise hook. The PTY test used 10 samples per side with acknowledged input, completion and working-directory checks. One-minute load ranged from 120 to 107 at the endpoints. An earlier trial before the Atuin change showed first command improving from 459 to 339 ms. The reversal under load makes interactive startup inconclusive. Treat these as loaded-machine observations. The 100 ms first-command and 15 ms ordinary directory targets remain unmet.
+
+Use `dots bench --ready --runs 20` on a quiet machine and repeat with `--compare` after saving a reference with `--apply`. Run `dots bench --plugins --runs 5` for synchronous source durations, `dots profile --scans` for measured completion work and `dots bench --navigation --large` for trusted environment and worktree checks. Bundle generation is reversible with `dots plugins --rollback --apply` while the previous generation still matches the manifest.

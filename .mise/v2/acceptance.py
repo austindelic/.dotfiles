@@ -16,6 +16,7 @@ import macos
 import palette
 import setup
 import windows
+import workspace
 from common import save
 
 
@@ -97,9 +98,37 @@ def desktop(root):
             assert (root / "bar" / item).read_text().startswith(str(count) + " ")
 
 
+def layouts(root):
+    project = root / "layouts"
+    for mode, layout in [("edit", "default"), ("watch", "compact"), ("media", "strider")]:
+        save(
+            project / ".workspace.toml",
+            f'[layouts.{mode}]\nmode="{mode}"\nterminal=true\narrange=true\n',
+        )
+        with (
+            patch.object(workspace, "caller", project),
+            patch.object(workspace, "apply", True),
+            patch.dict(os.environ, usage_layout=mode, usage_action="trust"),
+            patch.object(workspace, "run") as run,
+            patch("shutil.which", return_value="fixture"),
+            patch("subprocess.run") as launch,
+        ):
+            workspace.main()
+            os.environ["usage_action"] = "start"
+            launch.return_value.stdout = ""
+            workspace.main()
+            run.assert_called_with("aerospace", "workspace", "Code")
+            cmd = launch.call_args.args[0]
+            assert cmd[1:3] == ["--new-session-with-layout", layout]
+            launch.return_value.stdout = cmd[-1] + "\n"
+            workspace.main()
+            assert launch.call_args.args[0] == ["zellij", "attach", cmd[-1]]
+
+
 def acceptance(root):
     with contextlib.redirect_stdout(io.StringIO()):
         desktop(root)
+        layouts(root)
         a, b = root / "one.toml", root / "two.toml"
         save(a, 'profile="minimal"')
         save(b, 'profile="developer"\n[preferences]\nprivate="never shown"')
@@ -136,4 +165,49 @@ def acceptance(root):
                 patch.dict(os.environ, FZF_DEFAULT_OPTS="--filter=fixture"),
             ):
                 assert palette.choose(palette.listing(source)) == row
+        with (
+            patch.dict(
+                os.environ, usage_action="services", usage_operation="restart", usage_service="db"
+            ),
+            patch.object(palette, "run", return_value='[{"name":"db"}]') as brew,
+        ):
+            palette.main()
+            brew.assert_called_once_with("brew", "services", "list", "--json")
+            with patch.object(palette, "apply", True):
+                palette.main()
+                assert brew.call_args.args == ("brew", "services", "restart", "db")
+        fixture = root / "shortcuts"
+        save(fixture / "ghostty/config", "keybind = ctrl+alt+1=new_tab")
+        save(fixture / "zed/keymap.json", {"ctrl-alt-2": "task::Spawn"})
+        save(
+            fixture / "karabiner/karabiner.json",
+            {
+                "profiles": [
+                    {
+                        "selected": True,
+                        "complex_modifications": {
+                            "rules": [
+                                {
+                                    "description": "fixture",
+                                    "manipulators": [
+                                        {
+                                            "from": {
+                                                "key_code": "3",
+                                                "modifiers": {
+                                                    "mandatory": ["left_control", "right_option"]
+                                                },
+                                            }
+                                        }
+                                    ],
+                                }
+                            ]
+                        },
+                    }
+                ]
+            },
+        )
+        out = io.StringIO()
+        with patch.object(windows, "repo", fixture), contextlib.redirect_stdout(out):
+            windows.check()
+        assert out.getvalue().count("Conflict") == 3
     print("Machine, display, upgrade, window, bar, picker and engineering fixtures passed")

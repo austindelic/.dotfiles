@@ -52,6 +52,15 @@ if [[ ${commands[atuin]:A} == /opt/homebrew/Cellar/atuin/18.*/bin/atuin &&
   _dots_atuin_session || :
 fi
 _load_shell_init atuin
+# Atuin 18 backgrounds history end inside a second, synchronous subshell.
+# Disown the same command directly. Leave other hook versions untouched.
+() {
+  local end='atuin history end --hook --exit $EXIT ${duration:+--duration=$duration} -- $ATUIN_HISTORY_ID > /dev/null 2>&1'
+  local wrapper=$'(\n\t\t'"$end"$' &\n\t)'
+  if [[ $functions[_atuin_precmd] == *"$wrapper"* ]]; then
+    functions[_atuin_precmd]=${functions[_atuin_precmd]/"$wrapper"/"$end &!"}
+  fi
+}
 unfunction _load_shell_init
 # Search in-memory history first to avoid launching Atuin for every keystroke.
 ZSH_AUTOSUGGEST_STRATEGY=(history atuin)
