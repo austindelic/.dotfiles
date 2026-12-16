@@ -1,9 +1,9 @@
-export PATH="/opt/homebrew/bin:$PATH"
-export PATH="/opt/still/bin:$PATH"
-export PATH="$HOME/.cargo/bin:$PATH"
-export PATH="$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin:$PATH"
-export PATH="/opt/homebrew/opt/ccache/libexec:$PATH"
+path=($HOME/.cargo/bin(N-/) /opt/still/bin(N-/) /opt/homebrew/bin(N-/) $path)
 export HOMEBREW_NO_ENV_HINTS=1
+
+# LLVM names these commands clang and clang++, rather than cc and c++.
+alias cc=clang
+alias c++=clang++
 # Cache only Homebrew-generated shell code. Atuin still creates a new session
 # when the script is sourced. Rebuild after a brew upgrade or config edit.
 _load_shell_init() {
@@ -31,10 +31,11 @@ export EDITOR="zed --wait"
 export STU_ROOT_DIR="$HOME/.config/stu"
 export GPG_TTY=$TTY
 export VCPKG_ROOT=~/.vcpkg
-export ANDROID_HOME="$HOME/Library/Android/sdk"
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
-export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+path=("$ANDROID_HOME"/{emulator,platform-tools,cmdline-tools/latest/bin}(N-/) $path)
 HISTFILE="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/history"
+[[ -d $HISTFILE:h ]] || mkdir -p -m 700 "$HISTFILE:h"
 HISTSIZE=120000
 SAVEHIST=100000
 setopt HIST_IGNORE_SPACE HIST_REDUCE_BLANKS HIST_FCNTL_LOCK

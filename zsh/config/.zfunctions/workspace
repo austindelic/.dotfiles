@@ -1,0 +1,30 @@
+# Open the current directory, an explicit path or a project picked with fzf.
+emulate -L zsh
+local dir=$1 task=$2 session
+if [[ $dir == (-h|--help) ]]; then
+  print 'workspace [directory [mise-task]]   (no directory opens the project picker)'
+  return
+fi
+(( $# <= 2 )) && [[ $task != -* ]] || return 2
+if [[ -n $dir ]]; then
+  builtin cd -- "$dir" || return
+else
+  project || return
+fi
+if [[ -n $task ]]; then
+  mise tasks ls --no-global --json | jq -e --arg name "$task" 'any(.[]; .name == $name)' >/dev/null || {
+    print -u2 'Select a declared project task.'; return 2
+  }
+fi
+zed "$PWD" || return
+session=$(tmux new-session -dP -F '#{session_id}' -c "$PWD" -n shell) || return
+if [[ -n $task ]]; then
+  tmux split-window -h -d -t "$session:" -c "$PWD" mise run "$task" || return
+else
+  tmux split-window -h -d -t "$session:" -c "$PWD" || return
+fi
+if [[ -n $TMUX ]]; then
+  tmux switch-client -t "$session"
+else
+  tmux attach-session -t "$session"
+fi

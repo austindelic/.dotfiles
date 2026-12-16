@@ -1,0 +1,26 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      '@higgsfield/cli':
+        specifier: 1.2.2
+        version: 1.2.2
+
+packages:
+
+  '@higgsfield/cli@1.2.2':
+    resolution: {integrity: sha512-o2E6AzvAgJgNivVjMezYWoIjiPcdK6df2hb/zfdwtXwkJhY+WQiMKWIdQomhpq9KV3seO/p71RAs5s6IHwl+JQ==}
+    engines: {node: '>=14'}
+    cpu: [x64, arm64]
+    os: [darwin, linux, win32]
+    hasBin: true
+
+snapshots:
+
+  '@higgsfield/cli@1.2.2': {}

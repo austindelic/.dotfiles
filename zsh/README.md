@@ -86,10 +86,9 @@ projects for mise commands. A project can define executable configuration.
 2. Run `dots plugins --apply` to provision Sheldon 0.8.6 through mise, fetch
    the pinned checkouts and atomically replace the syntax-checked init file
    in `~/.local/share/dots/sheldon/`. Then start a new shell.
-3. Check `print $_plugin_loader`. A missing or stale bundle or a missing
-   checkout directory falls back to Homebrew Antidote. Force that path with
-   `ZSH_PLUGIN_MANAGER=antidote zsh -l`. Exit to return to the parent shell.
-   Keep Antidote installed for recovery. Re-run the apply step after editing pins.
+3. Check `print $_plugin_loader` for `sheldon`. A missing, stale or incomplete
+   bundle leaves a basic shell with `dots` available. Run `dots plugins --apply`
+   and `exec zsh -l` to recover. Repeat after editing pins.
    The vi registration optimization is specific to the pinned zsh-vi-mode.
    Review it when changing the revision.
 

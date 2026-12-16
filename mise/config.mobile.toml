@@ -1,0 +1,3 @@
+[tools]
+java = "latest"
+"github:jfarcand/mirroir-mcp" = "0.51.0"
