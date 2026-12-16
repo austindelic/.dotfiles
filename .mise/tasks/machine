@@ -1,4 +1,7 @@
 #!/bin/zsh -ef
 #MISE description="Inspect local hardware and private profile choices"
-#USAGE arg "[action]" default="info" help="info, capabilities, inventory or report"
+#USAGE arg "[action]" default="info" help="info, capabilities, inventory, diff or report"
+#USAGE arg "[first]" help="Left machine TOML for diff"
+#USAGE arg "[second]" help="Right machine TOML for diff"
+export DOTS_MACHINE=1
 exec python3 -B .mise/v2/setup.py

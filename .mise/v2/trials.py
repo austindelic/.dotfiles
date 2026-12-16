@@ -127,6 +127,25 @@ def specialist(root):
         assert config["theme"] == "custom" and config["auto_install_extensions"] == dict(
             toml=False, lua=True
         )
+        with patch.dict(os.environ, usage_profile="web,ai"):
+            tools.editors("servers")
+            assert set(
+                json.loads((tools.state / "servers/settings.json").read_text())["languages"]
+            ) == {"Python", "Rust", "TypeScript"}
+            assert (tools.state / "servers/servers.lua").read_text().count("vim.lsp.enable") == 3
+        with (
+            patch.object(theme, "apply", True),
+            patch.dict(os.environ, usage_action="use", usage_name="light", usage_app="zed"),
+        ):
+            theme.main()
+            theme.main()
+            assert len(list(theme.state.glob("zed-theme-*"))) == 1
+            assert json.loads(private.read_text())["auto_install_extensions"]["toml"] is False
+            for app in ("btop", "git", "fzf", "nvim", "yazi", "zellij", "ghostty"):
+                with patch("os.execvp") as launch, patch("os.chdir"):
+                    os.environ["usage_app"] = app
+                    theme.main()
+                    launch.assert_called_once()
         tools.editors("snippets")
         for app in ("zed", "nvim"):
             assert json.loads((home / ".config" / app / "snippets/python.json").read_text())[

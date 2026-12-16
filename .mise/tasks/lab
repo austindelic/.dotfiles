@@ -1,10 +1,10 @@
 #!/bin/zsh -ef
 #MISE description="Run disposable compiler, SDK, hardware or environment checks"
-#USAGE arg "<check>" help="status, hardware, devices, project, native, rust, android, ios, simulator, hdl, filter, board, drc or cache"
+#USAGE arg "<check>" help="status, compatibility, hardware, devices, project, native, rust, android, ios, simulator, hdl, filter, board, drc or cache"
 #USAGE arg "[file]" help="KiCad source or simulator identifier"
 #USAGE flag "--apply" help="Install missing Android CLI tools, save KiCad reports or boot a selected simulator"
 #USAGE flag "--task <name>" help="Project simulator build task to run after boot"
-case $usage_check in status|hardware|devices|project) exec python3 -B .mise/v2/production.py ;; esac
+case $usage_check in status|compatibility|hardware|devices|project) exec python3 -B .mise/v2/production.py ;; esac
 set -o pipefail
 umask 077
 repo=$PWD

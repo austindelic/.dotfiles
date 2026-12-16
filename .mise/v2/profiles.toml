@@ -36,3 +36,14 @@ links = [".config/btop",".config/ghostty"]
 check = "Review dots windows and dots displays list before changing the desktop."
 [workstation]
 include = ["developer","web","ai","creative","hardware","mobile","desktop"]
+
+# Never included by workstation or by the default Homebrew installation.
+[aerospace]
+optional = ["brew-cask:nikitabobko/tap/aerospace"]
+check = "Review dots windows check and dots windows config before enabling AeroSpace."
+[displays]
+optional = ["brew:displayplacer"]
+check = "Capture a display arrangement locally before switching."
+[bar]
+optional = ["brew:FelixKratz/formulae/sketchybar"]
+check = "Review dots bar config before starting SketchyBar."

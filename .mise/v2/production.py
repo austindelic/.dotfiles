@@ -107,6 +107,10 @@ def media(action):
 
 
 def lab(mode):
+    from engineering import board, check_project, compatibility
+
+    if mode == "compatibility":
+        return compatibility()
     if mode in ("status", "hardware"):
         print("macOS", run("sw_vers", "-productVersion"), run("uname", "-m"))
         for tool in (
@@ -130,11 +134,7 @@ def lab(mode):
         def visit(items):
             for item in items:
                 if "vendor_id" in item:
-                    print(
-                        item.get("_name", "USB"),
-                        item["vendor_id"].split()[0],
-                        item.get("product_id", ""),
-                    )
+                    print(*board(item))
                 visit(item.get("_items", []))
 
         visit(json.loads(run("system_profiler", "SPUSBDataType", "-json")).get("SPUSBDataType", []))
@@ -142,13 +142,7 @@ def lab(mode):
     project = caller / arg("file")
     if project.suffix != ".kicad_pro" or not project.is_file():
         sys.exit("Supply a KiCad project")
-    json.loads(project.read_text())
-    missing = []
-    for ext in (".kicad_pcb", ".kicad_sch"):
-        if not project.with_suffix(ext).is_file():
-            missing.append(ext)
-    print("Missing project sources", missing)
-    return int(bool(missing))
+    return check_project(project)
 
 
 if __name__ == "__main__":

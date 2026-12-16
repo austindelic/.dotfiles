@@ -31,6 +31,32 @@ def editors(mode):
     if any(k not in manifest["editors"] for k in profiles):
         sys.exit("Unknown editor profile")
     selected = [manifest["editors"][k] for k in profiles]
+    if mode == "servers":
+        languages = json.loads((repo / ".mise/v2/servers.json").read_text())
+        selected_languages = {"developer": "Rust", "web": "TypeScript", "ai": "Python"}
+        zed = {}
+        lua = []
+        for profile, language in selected_languages.items():
+            if profile not in profiles:
+                continue
+            server, name, command, types = languages[language]
+            zed[language] = {"language_servers": [server]}
+            args = [command] + ([] if language == "Rust" else ["--stdio"])
+            lua.append(
+                f'vim.lsp.config("{name}", {{ cmd = {{ {", ".join(map(json.dumps, args))} }}, filetypes = {{ {", ".join(map(json.dumps, types))} }} }})'
+            )
+            lua.append(f'vim.lsp.enable("{name}")')
+        if not zed:
+            sys.exit("Choose developer, web or ai for server configuration")
+        root = state / "servers"
+        for name, value in [
+            ("settings.json", json.dumps({"languages": zed}, indent=2)),
+            ("servers.lua", "\n".join(lua) + "\n"),
+        ]:
+            print(root / name, value)
+            if apply:
+                save(root / name, value)
+        return
     if mode == "snippets":
         for path in [
             home / ".config/zed/snippets/python.json",
@@ -89,11 +115,30 @@ def ai(mode):
     missing = [] if mode == "integrations" else check(manifest["agents"]["commands"])
     for name, command in manifest["integrations"].items():
         print(name, command, "available" if shutil.which(command) else "optional")
+    inventories = {}
+    known = set(manifest["integrations"].values())
     for host, path in manifest["mcp"].items():
+        inventories[host] = set()
         file = home / path
         if file.is_file():
             try:
                 data = toml(file) if path.endswith(".toml") else json.loads(file.read_text())
+                entries = data.get("mcp_servers", data.get("mcpServers", {}))
+                if not isinstance(entries, dict):
+                    sys.exit("Expected an MCP table")
+                inventories[host] = set(entries)
+                refs = {
+                    os.path.basename(v["command"])
+                    for v in entries.values()
+                    if isinstance(v, dict) and isinstance(v.get("command"), str)
+                }
+                print(
+                    host,
+                    "declared commands",
+                    sorted(known & refs),
+                    "other commands",
+                    len(refs - known),
+                )
                 print(
                     host,
                     len(data.get("mcp_servers", data.get("mcpServers", {}))),
@@ -101,6 +146,12 @@ def ai(mode):
                 )
             except ValueError:
                 sys.exit("Invalid private configuration for " + host)
+    for host, names in inventories.items():
+        print(
+            host,
+            "integrations absent from other clients",
+            len(names - set.intersection(*inventories.values())),
+        )
     if mode == "check":
         result = subprocess.call([".mise/tasks/skills"])
         sys.exit(int(bool(result or missing)))

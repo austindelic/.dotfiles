@@ -1,7 +1,9 @@
 import json
+import os
 import sys
+import tempfile
 
-from common import apply, arg, repo, save, state, toml
+from common import apply, arg, caller, home, repo, save, state, toml
 
 spec = toml(repo / ".mise/v2/theme.toml")
 
@@ -42,6 +44,68 @@ def bundle(name):
     }
 
 
+def launch(app, files):
+    # Only the selected process sees the theme. Never replace managed symlinks.
+    root = state / "theme"
+    command = {
+        "nvim": ["nvim", "-c", "lua dofile(vim.fn.expand('~/.local/state/dots/theme/nvim.lua'))"],
+        "zellij": ["zellij", "--config", str(root / "zellij.kdl")],
+        "yazi": ["yazi"],
+        "fzf": ["fzf", "--color=" + files["fzf.zsh"].split("--color=")[1].split('"')[0]],
+        "btop": ["btop"],
+        "git": [
+            "git",
+            "-c",
+            "include.path=" + str(root / "diff.gitconfig"),
+            "diff",
+            "--color=always",
+        ],
+        "ghostty": [
+            "open",
+            "-na",
+            "Ghostty",
+            "--args",
+            "--config-file=" + str(root / "ghostty.conf"),
+        ],
+    }
+    if app == "zed":
+        path = home / ".config/zed/settings.json"
+        print("Merge theme and buffer font into", path)
+        if apply:
+            if not path.is_file() or path.is_symlink():
+                sys.exit("Seed private Zed settings first")
+            sys.path.insert(0, str(repo / ".mise/lib"))
+            from personal import parse
+
+            before = path.read_text()
+            settings = parse(before)
+            desired = json.loads(files["zed.json"])
+            if all(settings.get(k) == v for k, v in desired.items()):
+                return
+            settings.update(desired)
+            with tempfile.NamedTemporaryFile(
+                mode="w", dir=state, prefix="zed-theme-", delete=False
+            ) as backup:
+                backup.write(before)
+                print("Settings backup", backup.name)
+            save(path, settings)
+        return
+    if app not in command:
+        sys.exit("Unknown app")
+    print(*command[app])
+    if not apply:
+        return
+    if app == "yazi":
+        save(root / "yazi/theme.toml", files["yazi.toml"])
+        os.environ["YAZI_CONFIG_HOME"] = str(root / "yazi")
+    if app == "btop":
+        save(root / "btop/themes/dots.theme", files["btop.theme"])
+        save(root / "btop/btop.conf", 'color_theme = "dots"\n')
+        os.environ["XDG_CONFIG_HOME"] = str(root)
+    os.chdir(caller)
+    os.execvp(command[app][0], command[app])
+
+
 def main():
     action, name = arg("action", "list"), arg("name", "dark")
     if action == "list":
@@ -56,10 +120,19 @@ def main():
         if score < 4.5:
             sys.exit("Insufficient contrast")
     print(len(list((repo / "wallpapers" / name).glob("*"))), "optional wallpapers")
-    for file, data in bundle(name).items():
+    files = bundle(name)
+    app = arg("app")
+    if app and (
+        action != "use"
+        or app not in ("nvim", "zed", "zellij", "yazi", "fzf", "btop", "git", "ghostty")
+    ):
+        sys.exit("Choose use and a supported app")
+    for file, data in files.items():
         print(file, data if action == "preview" else "")
         if apply and action == "use":
             save(state / "theme" / file, data)
+    if app:
+        launch(app, files)
 
 
 if __name__ == "__main__":

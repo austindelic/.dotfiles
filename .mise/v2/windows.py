@@ -54,6 +54,14 @@ def render():
             'ctrl-alt-slash = "mode main"',
         ]
     )
+    # Dialog rules must precede applications because the first match wins.
+    text.extend(
+        [
+            "[[on-window-detected]]",
+            'if.window-title-regex-substring = "^(Open|Save|Preferences|Settings|Export)"',
+            'run = "layout floating"',
+        ]
+    )
     for name, regex in apps.items():
         rules = [f"move-node-to-workspace {name}"]
         if name in ("Design", "Motion"):
@@ -65,13 +73,6 @@ def render():
                 "run = " + json.dumps(rules),
             ]
         )
-    text.extend(
-        [
-            "[[on-window-detected]]",
-            'if.window-title-regex-substring = "^(Open|Save|Preferences|Settings|Export)"',
-            'run = "layout floating"',
-        ]
-    )
     return "\n".join(text) + "\n"
 
 

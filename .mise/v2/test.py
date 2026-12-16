@@ -75,3 +75,6 @@ if __name__ == "__main__":
 
         trial(Path(tmp).resolve())
         specialist(Path(tmp).resolve())
+        from acceptance import acceptance
+
+        acceptance(Path(tmp).resolve())

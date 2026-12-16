@@ -1,6 +1,6 @@
 local keymap_set = vim.keymap.set
 local opts = { noremap = true, silent = true }
-keymap_set("n", "<leader>h", Snacks.dashboard.open, { desc = "Open mini starter" })
+keymap_set("n", "<leader>h", function() Snacks.dashboard.open() end, { desc = "Open mini starter" })
 
 -- -------------------------------------
 --  SYSTEM CLIPBOARD for yanking/pasting
@@ -41,3 +41,11 @@ vim.keymap.set("n", "<leader>mt", function()
     end)
   end))
 end, { desc = "Run mise task" })
+
+-- Match the task picker, test and diagnostics actions in Zed.
+vim.keymap.set("n", "<leader>mr", function()
+  require("overseer").new_task({ cmd = { "mise", "run", "test" }, cwd = vim.fn.getcwd() }):start()
+end, { desc = "Run mise test" })
+vim.keymap.set("n", "<leader>md", function()
+  vim.diagnostic.setqflist()
+end, { desc = "Project diagnostics" })

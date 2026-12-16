@@ -54,7 +54,8 @@ jobs:
             cmp "main.$ext" "$GITHUB_WORKSPACE/.mise/editor/main.$ext"
           done
       - name: Install public runtimes twice without credentials
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+        env:
+          DOTS_CI_BREW: '1'
         run: |
           /bin/zsh -ef .mise/v2/public.zsh
-          echo 'Public runtime install, repeat deployment and identity checks passed.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Core packages, locked runtimes, repeat deployment and synthetic identity checks passed.' >> "$GITHUB_STEP_SUMMARY"

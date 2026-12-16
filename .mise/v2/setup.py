@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import platform
 import re
 import shutil
@@ -10,7 +11,7 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from common import apply, arg, home, local, repo, run, save, toml
+from common import apply, arg, caller, home, local, repo, run, save, toml
 
 profiles = toml(repo / ".mise/v2/profiles.toml")
 machine = local / "machine.toml"
@@ -26,6 +27,14 @@ tools = toml(source / "config.toml")["tools"]
 for group in groups.values():
     tools.update(group)
 packages = toml(source / "conf.d/packages.toml")["bootstrap"]
+# These selections are intentionally absent from the global package set.
+for profile in profiles.values():
+    for optional in profile.get("optional", []):
+        packages["packages"][optional] = "latest"
+packages["brew"]["taps"]["nikitabobko/tap"] = "https://github.com/nikitabobko/homebrew-tap.git"
+packages["brew"]["taps"]["FelixKratz/formulae"] = (
+    "https://github.com/FelixKratz/homebrew-formulae.git"
+)
 links = toml(source / "conf.d/dotfiles.toml")["dotfiles"]
 lockfiles = [source / "mise.lock", repo / ".mise/v2/hardware.lock"]
 locks = {k: v for f in lockfiles for k, v in toml(f)["tools"].items()}
@@ -44,7 +53,8 @@ def lock_for(plan):
     return result
 
 
-def resolve(names):
+def resolve(names, settings=None):
+    options_here = options if settings is None else settings
     selected = {}
 
     def add(name):
@@ -59,7 +69,7 @@ def resolve(names):
 
     add("core")
     for key in ("form", "context"):
-        for extra in options.get("variations", {}).get(options.get(key), []):
+        for extra in options_here.get("variations", {}).get(options_here.get(key), []):
             add(extra)
     for name in names.split(","):
         add(name.strip())
@@ -67,9 +77,9 @@ def resolve(names):
     for name, p in selected.items():
         for key in p.get("tools", groups.get(p.get("group"), {})):
             result["tools"].setdefault(key, name)
-        for pkg in p.get("packages", []):
+        for pkg in p.get("packages", []) + p.get("optional", []):
             key = pkg if ":" in pkg else "brew:" + pkg
-            if name != "core" and key in options.get("exclude", []):
+            if name != "core" and key in options_here.get("exclude", []):
                 continue
             result["packages"].setdefault(key, name)
         for key in p.get("links", []):
@@ -94,9 +104,15 @@ def render(names):
         text += f"\n[{section}]\n"
         for key in sorted(result[category]):
             text += encode(key) + " = " + encode(table[key]) + "\n"
+    taps = []
     for tap, url in packages["brew"]["taps"].items():
-        if any(k.startswith("brew:" + tap + "/") for k in result["packages"]):
-            text += "\n[bootstrap.brew.taps]\n" + encode(tap) + " = " + encode(url) + "\n"
+        if any(
+            k.startswith(("brew:" + tap + "/", "brew-cask:" + tap + "/"))
+            for k in result["packages"]
+        ):
+            taps.append(encode(tap) + " = " + encode(url))
+    if taps:
+        text += "\n[bootstrap.brew.taps]\n" + "\n".join(taps) + "\n"
     return text, checks
 
 
@@ -117,6 +133,41 @@ def verify(path):
         if digest(path / name) != record[name]:
             sys.exit("Local changes detected in " + name)
     return record["profile"]
+
+
+def download_sizes(requests):
+    """Best-effort compressed sizes from public lock URLs. Never download bodies."""
+    from concurrent.futures import ThreadPoolExecutor
+    from http.client import HTTPException
+    from urllib.parse import urlsplit
+    from urllib.request import Request, urlopen
+
+    machine = {"arm64": "macos-arm64", "x86_64": "macos-x64"}.get(platform.machine())
+
+    def size(key):
+        urls = {row.get("platforms." + str(machine), {}).get("url") for row in locks[key]}
+        url = next(iter(urls)) if len(urls) == 1 else None
+        if not url or urlsplit(url).scheme != "https":
+            return None
+        try:
+            with urlopen(Request(url, method="HEAD"), timeout=6) as response:
+                if response.geturl().startswith("https://") and response.headers.get(
+                    "Content-Length"
+                ):
+                    return int(response.headers["Content-Length"])
+        except (OSError, HTTPException, ValueError):
+            pass
+        return None
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        values = list(pool.map(size, requests))
+    print(
+        "Known runtime archive MiB",
+        round(sum(v or 0 for v in values) / 2**20, 1),
+        "unknown sizes",
+        values.count(None),
+        "excludes Homebrew",
+    )
 
 
 def publish(names, action, write):
@@ -159,6 +210,22 @@ def publish(names, action, write):
         "runtime requests,",
         len(plan["packages"]),
         "brew requests before dependency resolution",
+    )
+    installed = json.loads(run("mise", "ls", "-i", "--json", cwd=home))
+    missing = [
+        k
+        for k in plan["tools"]
+        if not {v["version"] for v in installed.get(k, [])}.intersection(
+            v["version"] for v in locks[k]
+        )
+    ]
+    print("Runtime downloads expected", len(missing), *missing)
+    if arg("sizes") == "true":
+        download_sizes(missing)
+    print(
+        "Additional Homebrew downloads up to",
+        len(plan["packages"]),
+        "direct packages, excluding dependencies",
     )
     lock = lock_for(plan)
     print(
@@ -237,7 +304,18 @@ def main():
             }
         )
     elif action == "diff":
-        a, b = [resolve(arg(k))[0] for k in ("first", "second")]
+        if os.getenv("DOTS_MACHINE"):
+            configs = [toml(caller / arg(k)) for k in ("first", "second")]
+            a, b = [resolve(c.get("profile", "minimal"), c)[0] for c in configs]
+            for section in ("preferences", "bar"):
+                left, right = [c.get(section, {}) for c in configs]
+                print(
+                    section,
+                    "changed keys",
+                    sorted(k for k in left.keys() | right.keys() if left.get(k) != right.get(k)),
+                )
+        else:
+            a, b = [resolve(arg(k))[0] for k in ("first", "second")]
         for key in a:
             print(
                 key,

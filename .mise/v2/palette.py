@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from common import apply, arg, caller, home, repo, run
@@ -57,16 +58,26 @@ def status(path):
         ).split()
         tracking = f"ahead {ahead} behind {behind}"
     local = git(path, "rev-list", "--count", "HEAD", "--not", "--remotes")
-    age = int(
-        (__import__("time").time() - int(git(path, "show", "-s", "--format=%ct", "HEAD"))) / 86400
-    )
+    reflog = git(path, "reflog", "show", "-1", "--date=unix", "--format=%gD", "HEAD")
+    stamp = re.search(r"[{]([0-9]+)[}]", reflog)
+    age = (time.time() - int(stamp[1])) / 86400 if stamp else None
+    risks = []
+    if dirty:
+        risks.append("uncommitted paths")
+    if int(local):
+        risks.append("unpublished commits")
+    if age is None:
+        risks.append("unknown activity")
+    elif age > 90:
+        risks.append("no HEAD movement for 90 days, inspect ignored files")
     session = (
         re.sub("[^A-Za-z0-9_-]", "-", path.name)[:24]
         + "-"
         + hashlib.sha256(str(path.resolve()).encode()).hexdigest()[:10]
     )
-    return f"{path}  {branch}  {tracking}  dirty paths {dirty}  local-only {local}  {session} " + (
-        "old HEAD, inspect before cleanup" if age > 90 else ""
+    return (
+        f"{path}  {branch}  {tracking}  dirty paths {dirty}  local-only {local}  {session} "
+        + ", ".join(risks)
     )
 
 

@@ -3,6 +3,7 @@
 import json
 import shutil
 import sys
+import time
 
 from common import apply, arg, caller, local, run, save, state, toml
 
@@ -45,20 +46,38 @@ def main():
         return
     if action == "updates":
         count = len(json.loads(run("mise", "outdated", "--json", timeout=180)))
-        print(count, "runtime updates")
+        packages = (
+            json.loads(run("brew", "outdated", "--json=v2", timeout=180))
+            if shutil.which("brew")
+            else {}
+        )
+        brew_count = sum(len(packages.get(k, [])) for k in ("formulae", "casks"))
+        print(count, "runtime updates", brew_count, "Homebrew updates")
+        count += brew_count
         if apply:
             save(state / "updates.count", str(count))
         return
     if action == "status":
-        for proc in ("sketchybar", "AeroSpace"):
-            print(
-                proc,
-                [
-                    l.strip()
-                    for l in run("ps", "-axo", "%cpu,rss,comm").splitlines()
-                    if l.endswith("/" + proc)
-                ],
-            )
+        samples = {k: [] for k in ("sketchybar", "AeroSpace")}
+        for i in range(3):
+            for row in run("ps", "-axo", "%cpu=,rss=,comm=").splitlines():
+                cpu, rss, command = row.split(None, 2)
+                name = command.rsplit("/", 1)[-1]
+                if name in samples:
+                    samples[name].append((float(cpu), int(rss)))
+            if i < 2:
+                time.sleep(1)
+        for name, rows in samples.items():
+            if rows:
+                print(
+                    name,
+                    "mean CPU %",
+                    round(sum(r[0] for r in rows) / len(rows), 2),
+                    "peak RSS KiB",
+                    max(r[1] for r in rows),
+                )
+            else:
+                print(name, "inactive")
         return
     if action != "refresh":
         sys.exit("Expected config, status or refresh")
@@ -74,13 +93,16 @@ def main():
             c["state"] == "fail" for c in json.loads((state / "checks.json").read_text())["checks"]
         )
     updates = state / "updates.count"
+    renderers = {"ffmpeg", "aerender", "Blender", "blender", "HandBrakeCLI"}
+    count = sum(
+        row.rsplit("/", 1)[-1] in renderers for row in run("ps", "-axo", "comm").splitlines()
+    )
     statuses = {
         "project": caller.name,
         "services": f"{active} tasks",
         "health": f"{failures} failures",
         "updates": (updates.read_text().strip() if updates.exists() else "?") + " updates",
-        "renders": str(sum(l.endswith("/ffmpeg") for l in run("ps", "-axo", "comm").splitlines()))
-        + " ffmpeg",
+        "renders": f"{count} renderer processes",
     }
     for item, value in statuses.items():
         if item in items:

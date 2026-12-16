@@ -107,6 +107,8 @@ def main():
         + "-"
         + hashlib.sha256(str(caller).encode()).hexdigest()[:10]
     )
+    if layout != "default":
+        session += "-" + key(layout)[:6]
     print(session, layout, item, "selected", task or "none", flush=True)
     if action != "start" or not apply:
         return
@@ -157,7 +159,24 @@ def main():
     if item.get("terminal"):
         if os.getenv("ZELLIJ"):
             sys.exit("Attach from outside the current Zellij session")
-        subprocess.run(["zellij", "attach", "--create", session], cwd=caller, check=True)
+        modes = {"edit": "default", "watch": "compact", "media": "strider"}
+        if (
+            session
+            in subprocess.run(
+                ["zellij", "list-sessions", "-ns"], capture_output=True, text=True
+            ).stdout.splitlines()
+        ):
+            cmd = ["zellij", "attach", session]
+        else:
+            cmd = [
+                "zellij",
+                "--new-session-with-layout",
+                modes[item.get("mode", "edit")],
+                "options",
+                "--session-name",
+                session,
+            ]
+        subprocess.run(cmd, cwd=caller, check=True)
 
 
 if __name__ == "__main__":

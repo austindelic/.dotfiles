@@ -37,12 +37,26 @@ if mode == "model":
         response = client.getresponse()
         if response.status != 200:
             sys.exit("Local model service unavailable")
-        models = {item["name"] for item in json.loads(response.read(2**20))["models"]}
+        models = {item["name"]: item for item in json.loads(response.read(2**20))["models"]}
     except (OSError, ValueError, KeyError, http.client.HTTPException):
         sys.exit("Ollama loopback service unavailable or unexpected response")
     print(len(models), "local models")
     if os.getenv("usage_model") and os.environ["usage_model"] not in models:
         sys.exit("Requested model missing")
+    if os.getenv("usage_model"):
+        item = models[os.environ["usage_model"]]
+        size = int(item.get("size", 0))
+        ram = int(subprocess.check_output(["sysctl", "-n", "hw.memsize"]))
+        print(
+            "Model bytes",
+            size,
+            "system RAM",
+            ram,
+            "quantization",
+            item.get("details", {}).get("quantization_level", "unknown"),
+        )
+        if size >= ram:
+            print("Weights alone may exceed RAM. Allow additional space for context and runtime.")
     sys.exit()
 root = Path(git("rev-parse", "--show-toplevel"))
 caller = root
