@@ -43,6 +43,17 @@ def check(label, command=None, *, ok=True, required=True, timeout=40):
             "check": label,
             "state": state,
             "required": required,
+            "action": {
+                "profiles": "dots profiles --test",
+                "private-environment": "dots personal",
+                "plugin-revisions": "dots plugins --verify",
+                "weekly-success": "dots report --diff",
+                "weekly-loaded": "dots weekly",
+                "ghostty": "dots keys",
+                "zellij": "dots editors",
+                "public-skills": "dots skills",
+                "workstation": "dots doctor",
+            }.get(label, "dots status"),
             "ms": round((time.monotonic() - start) * 1000),
         }
     )
@@ -93,6 +104,24 @@ if len(sys.argv) > 1 and sys.argv[1] == "inventory":
             "changes",
         )
     sys.exit()
+
+
+def tracked_skills():
+    import tomllib
+
+    links = tomllib.loads(Path("mise/conf.d/dotfiles.toml").read_text())["dotfiles"]
+    required = {
+        row["source"].removeprefix("~/.dotfiles/") + "/SKILL.md"
+        for row in links.values()
+        if row["source"].startswith("~/.dotfiles/agents/skills/")
+    }
+    tracked = set(
+        subprocess.check_output(["git", "ls-files", "-z", "agents/skills"], text=True).split("\0")
+    )
+    return bool(required) and required <= tracked and all(Path(file).is_file() for file in required)
+
+
+check("public-skills", ok=tracked_skills())
 check("workstation", ["/bin/zsh", "-ef", ".mise/lib/workstation.zsh"], timeout=120)
 env = Path("mise/.env")
 check(
@@ -124,6 +153,13 @@ try:
 except (OSError, ValueError, KeyError, TypeError):
     recent = False
 check("weekly-success", ok=recent, required=False)
+if os.getenv("usage_compare") == "true":
+    previous = state / "checks.json"
+    if previous.is_file():
+        old = {r["check"]: r["state"] for r in json.loads(previous.read_text())["checks"]}
+        for r in results:
+            if old.get(r["check"]) != r["state"]:
+                print("Changed", r["check"], old.get(r["check"], "new"), "to", r["state"])
 if machine:
     print(json.dumps({"schema": 1, "checks": results}))
 sys.exit(int(any(r["state"] != "pass" and (strict or r["required"]) for r in results)))

@@ -56,7 +56,9 @@ fi
 _dots_tab() {
   local word=${LBUFFER##* } prefix
   local -a matches
-  if [[ -z $RBUFFER && $LBUFFER == *' '* && $word == ('~/'|/|./|../)* &&
+  local -a argv=("${(z)LBUFFER}")
+  if [[ $argv[1] == (:|cd|ls|eza|cat|bat|zed|nvim|open|cp|mv|mkdir|rmdir|du|pushd) &&
+        -z $RBUFFER && $LBUFFER == *' '* && $word == ('~/'|/|./|../)* &&
         $word != */ && $LBUFFER != *[^a-zA-Z0-9_./~+:' '-]* ]]; then
     prefix=${word/#\~\//$HOME/}
     matches=("$prefix"*(NY2))

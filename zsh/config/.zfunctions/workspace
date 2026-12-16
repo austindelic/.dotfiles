@@ -41,9 +41,15 @@
     }
   }'
   if (( preview )); then print -r -- "$name ($mode) $layout"; return; fi
-  if (( resume )) && zellij list-sessions -ns 2>/dev/null | grep -Fxq -- "$name"; then
-    zellij attach "$name"; return
+  local -a options
+  if [[ -z $ZELLIJ ]]; then
+    if zellij list-sessions -ns 2>/dev/null | grep -Fxq -- "$name"; then
+      if (( resume )); then zellij attach "$name"; return; fi
+      options=(--session "$name")
+    else
+      options=(options --session-name "$name")
+    fi
   fi
   zed "$PWD" || { print -u2 'Zed launch failed'; return 1; }
-  zellij --layout-string "$layout" --session "$name" || { print -u2 'Zellij failed after opening Zed'; return 1; }
+  zellij --layout-string "$layout" "$options[@]" || { print -u2 'Zellij failed after opening Zed'; return 1; }
 ) "$@"

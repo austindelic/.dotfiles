@@ -67,10 +67,10 @@ def manager(directory):
     return next(iter(found)) if len(found) == 1 else "ambiguous" if found else "npm"
 
 
-def inspect(directory):
+def inspect(directory, previous=None):
     def git(*args):
         return subprocess.run(
-            ["git", "--no-optional-locks", *args],
+            ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", *args],
             cwd=directory,
             check=True,
             capture_output=True,
@@ -106,7 +106,15 @@ def inspect(directory):
             if "branch.ab" in info:
                 a, b = info["branch.ab"].split()
                 row.update(ahead=int(a), behind=-int(b), tracking="tracked")
-        if info["branch.oid"] != "(initial)":
+        row["oid"] = info["branch.oid"]
+        if (
+            previous
+            and previous.get("oid") == row["oid"]
+            and row["oid"] != "(initial)"
+            and previous.get("changes") is not None
+        ):
+            row["updated"] = previous["updated"]
+        elif info["branch.oid"] != "(initial)":
             row["updated"] = int(git("log", "-1", "--format=%ct"))
         row["trees"] = [
             l[9:]
@@ -186,6 +194,21 @@ def summary(directory, cached):
     if port.isdecimal() and len(port) <= 5 and 0 < int(port) < 65536:
         listener = run(directory, "lsof", "-nP", "-iTCP:" + port, "-sTCP:LISTEN")
         print("PORT", port, "already in use" if listener else "no visible listener")
+        for pid in run(
+            directory, "lsof", "-nP", "-t", "-iTCP:" + port, "-sTCP:LISTEN"
+        ).splitlines():
+            if not pid.isdigit():
+                continue
+            cwd = run(directory, "lsof", "-a", "-p", pid, "-d", "cwd", "-Fn")
+            paths = [Path(l[1:]) for l in cwd.splitlines() if l.startswith("n/")]
+            print(
+                pid,
+                "unknown owner"
+                if not paths
+                else "project listener"
+                if any(p.is_relative_to(directory) for p in paths)
+                else "other directory",
+            )
     if os.getenv("ZSH_WARN_PRODUCTION") == "1" and any(
         os.getenv(k, "").lower() in ("prod", "production")
         for k in ("NODE_ENV", "APP_ENV", "RAILS_ENV")
@@ -217,7 +240,7 @@ elif mode == "refresh":
 
     def scan(path):
         old = data.get(str(path), {})
-        row = inspect(path)
+        row = inspect(path, None if os.getenv("PROJECT_FULL") == "1" else old)
         row["visit"] = old.get("visit", 0)
         return str(path), row
 

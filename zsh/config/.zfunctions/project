@@ -12,7 +12,7 @@ case $mode in
 esac
 case $mode in
   help|-h|--help)
-    print 'project [query] | work [query] | recent | dirty | outdated | archive | refresh
+    print 'project [query] | work [query] | recent | dirty | outdated | archive | refresh [--full] | reviews | fetch [--apply] | resume
 project new NAME | clone URL [NAME] | branch [new NAME] | worktree [new BRANCH [PATH]]
 project summary [--cached] | history [directory|workspace|session|global]'
     return ;;
@@ -69,11 +69,14 @@ project summary [--cached] | history [directory|workspace|session|global]'
     git fetch && project refresh; return ;;
   reviews) mise exec -- gh pr list --json number,headRefName,reviewDecision,isDraft --limit 50; return ;;
   resume) ( project worktree && workspace --resume . ); return ;;
-  refresh|archive) python3 "$PROJECT_INFO" "$mode" "$roots[@]"; return ;;
+  refresh|archive)
+    local -x PROJECT_FULL=0
+    [[ $2 != --full ]] || PROJECT_FULL=1
+    python3 "$PROJECT_INFO" "$mode" "$roots[@]"; return ;;
   recent|dirty|outdated)
     IFS= read -r -d '' dir < <(python3 "$PROJECT_INFO" "$mode" "$roots[@]" |
       fzf --read0 --print0 --no-sort --prompt="$mode> " --preview='python3 "$PROJECT_INFO" preview {}') &&
-      builtin cd -- "$dir"
+      builtin cd -- "$dir" && python3 "$PROJECT_INFO" visit "$PWD"
     return ;;
   work) shift; root=$work ;;
   jump) shift ;;

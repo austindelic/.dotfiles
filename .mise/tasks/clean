@@ -1,6 +1,7 @@
 #!/bin/zsh -ef
 #MISE description="Preview unused mise versions and Homebrew cleanup"
 #USAGE flag "--apply" help="Remove unused tool versions, old Homebrew versions and cache files"
+usage_projects=true .mise/tasks/packages
 flags=(--dry-run)
 if [[ ${usage_apply:-false} == true ]]; then
   flags=()

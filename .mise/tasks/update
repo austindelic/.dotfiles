@@ -8,6 +8,7 @@ grep -h 'minimum_release_age' mise/config{,.creative}.toml
 flags=(--dry-run)
 if [[ ${usage_apply:-false} == true ]]; then
   usage_apply=true .mise/tasks/snapshot
+  usage_apply=true .mise/tasks/packages
   flags=()
 fi
 mise upgrade --no-prune "${flags[@]}"

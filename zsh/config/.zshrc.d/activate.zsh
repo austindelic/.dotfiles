@@ -2,8 +2,8 @@ path=($HOME/.cargo/bin(N-/) /opt/still/bin(N-/) /opt/homebrew/bin(N-/) $path)
 export HOMEBREW_NO_ENV_HINTS=1
 
 # LLVM names these commands clang and clang++, rather than cc and c++.
-alias cc=clang
-alias c++=clang++
+alias cc='"${CC:-clang}"'
+alias c++='"${CXX:-clang++}"'
 # Cache only Homebrew-generated shell code. Atuin still creates a new session
 # when the script is sourced. Rebuild after a brew upgrade or config edit.
 _load_shell_init() {

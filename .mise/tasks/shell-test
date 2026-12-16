@@ -1,6 +1,8 @@
 #!/bin/zsh -ef
 #MISE description="Exercise project fixtures, developer helpers and local interactive Zsh"
 #USAGE flag "--portable" help="Run only the isolated project and helper fixtures"
+#USAGE flag "--workspace" help="Start and close a real isolated Zellij session"
+if [[ ${usage_workspace:-false} == true ]]; then exec python3 .mise/lib/check-workspace.py; fi
 /bin/zsh -f .mise/lib/check-projects.zsh
 /bin/zsh -f .mise/lib/check-helpers.zsh
 if [[ ${usage_portable:-false} == true ]]; then exit 0; fi

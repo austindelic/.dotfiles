@@ -1,0 +1,5 @@
+#!/bin/zsh -ef
+#MISE description="Inventory Homebrew versions and scan local project requests before cleanup"
+#USAGE flag "--apply" help="Save a private inventory before maintenance"
+#USAGE flag "--projects" help="Inspect direct project manifests without executing them"
+exec python3 .mise/lib/packages.py

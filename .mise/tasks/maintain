@@ -1,4 +1,9 @@
 #!/bin/zsh -ef
 #MISE description="Review current health and choose a maintenance preview"
-.mise/tasks/report || print -u2 'One or more checks failed. Review the details above.'
+result=0
+checks=$(usage_json=true .mise/tasks/doctor) || result=$?
+jq -r '.checks[] | select(.state!="pass") | [.check,.state,.action] | @tsv' <<< "$checks"
+target=$HOME/.config/karabiner/karabiner.json
+if [[ -f $target ]] && ! cmp -s "$target" karabiner/karabiner.json; then .mise/tasks/backup; fi
+if (( result )); then .mise/tasks/sync; fi
 exec .mise/tasks/menu
