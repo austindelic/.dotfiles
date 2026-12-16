@@ -69,4 +69,20 @@ if (path=(); rehash; dev search foo); then exit 1; else [[ $? == 127 ]]; fi
   grep -Fq 'args "run" "probe"' "$tmp/layout"
   if workspace . --invalid; then exit 1; fi
 )
+for context in local ghostty nested ssh; do
+  (
+    unset SSH_CONNECTION SSH_TTY GHOSTTY_RESOURCES_DIR ZELLIJ TERM_PROGRAM
+    unfunction _notify_finish 2>/dev/null || true
+    ZSH_NOTIFY_SECONDS=5
+    case $context in
+      local) ZELLIJ=1 ;;
+      ghostty) TERM_PROGRAM=Ghostty ;;
+      nested) GHOSTTY_RESOURCES_DIR=fixture ZELLIJ=1 ;;
+      ssh) SSH_CONNECTION=fixture ;;
+    esac
+    source "$ZDOTDIR/.zshrc.d/helpers.zsh"
+    if [[ $context == local ]]; then (( $+functions[_notify_finish] ))
+    else (( ! $+functions[_notify_finish] )); fi
+  )
+done
 echo 'helpers passed'

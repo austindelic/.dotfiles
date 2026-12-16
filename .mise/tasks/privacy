@@ -18,6 +18,9 @@ print '[env]\n_.file = "~/.config/mise/.env"\n[tasks.probe]\nrun = "test \\"$DOT
 print 'DOTS_CANARY=fixture' > .config/mise/.env
 isolated mise exec -- /bin/sh -c 'test "$DOTS_CANARY" = fixture'
 isolated mise run probe
+if (( $+commands[nvim] )); then
+  isolated mise exec -- "$commands[nvim]" --headless -u NONE -i NONE -n '+if $DOTS_CANARY !=# "fixture" | cquit | endif' +qa
+fi
 isolated env usage_apply=true "$py" "$repo/.mise/lib/personal.py"
 print '{"theme":"custom","ssh_connections":[{"host":"example.invalid"}]}' > .config/zed/settings.json
 isolated env usage_apply=true usage_capture=true "$py" "$repo/.mise/lib/personal.py"

@@ -99,7 +99,8 @@ checks Yazi. Apply to seed missing files. Review plugin updates before
 copying the new lock back into Git. `dots editors --smoke` needs an
 installed cache. Yazi g Z opens selections in Zed, g Y copies relative
 paths, and g M previews contact sheets. Zellij is the local workspace
-launcher. tmux remains available for existing remote workflows.
+launcher. Use `mise -E remote dot apply --dry-run` to preview the optional
+tmux profile. Existing links are preserved.
 
 `dev search` takes `--changed`, `--src` or `--tests`. Use
 `dev wait 3000 30 /health` for a bounded loopback HTTP check or omit
@@ -137,3 +138,84 @@ the marker in the current scratch directory. Nothing sweeps these directories.
   Use its printed cache and build paths explicitly. Before removal inspect
   `git status` and `git log --oneline HEAD --not --branches --remotes`.
   Preserve commits and edits first. Avoid forced removal.
+
+## Repeatable trials
+
+### Recovery and setup time
+
+Run `dots recovery-drill /path/to/zed.local.json` on a copy from an
+unlocked encrypted backup. The source normally lives under
+`~/.local/state/dots/personal`. The drill compares bytes, renders the
+settings in a temporary home and checks each restored and omitted key.
+Confirm the backup is on another physical device. APFS volumes can share
+one disk. Avoid storing credentials in the overlay.
+
+`mise run test` exercises a disposable home with spaces. For first-use
+measurements, start a timer before cloning in a fresh macOS account on a
+spare Mac or VM. Record cumulative minutes for the first usable prompt,
+opening a source file, passing the sample project's `mise run test` and
+finishing `dots media sheet FILE --apply` on the same local clip. Record
+permission dialogs, login steps and machine-specific paths separately.
+Repeat with the minimal profile and defer downloads unused before the
+last checkpoint. Keep credentials and usernames out of timing notes.
+
+### Keyboard and display
+
+| Physical chord | Ghostty and Zellij | Zsh vi insert mode | Editor |
+| --- | --- | --- | --- |
+| Ctrl-P | Zellij switches pane mode unless locked | Previous history line | Neovim previous completion in insert mode |
+| Ctrl-Space | macOS input switching can intercept it before the terminal | Accept suggestion when NUL arrives | Check completion in the active keymap |
+| Option-P | When mapped to Alt, Zellij toggles pane grouping unless locked | ESC p opens projects | Check the actual Option encoding first |
+| Shift-Left or Right | Ghostty unbinds both, no explicit Zellij override | Back or forward through directory history | Check selection in the active editor |
+
+Check physical input and Karabiner output in EventViewer on each board.
+Repeat Caps Lock tap and hold and Right Command navigation in a remote
+app. Record its bundle ID and the board IDs before adding exceptions.
+Use `dots keys --probe` once per chord directly and inside locked Zellij.
+Repeat in the Zed terminal. Compare first Tab and directory changes after
+a fresh launch and after five warm repetitions under similar load.
+
+`dots keys --trial` validates two temporary Ghostty configs without
+registering a global shortcut. For a desktop trial compare the current
+cursor shader with `custom-shader =` during typing and large output, on
+battery and AC at fixed brightness. Check Ctrl-Option-Command-grave in
+macOS before trying the quick terminal. Compare opening a normal window
+and returning focus in two Spaces and a fullscreen app. Keep the original
+bindings until those tests pass. Ghostty owns unfocused alerts even under
+Zellij. The opt-in shell timer skips SSH and Ghostty sessions.
+
+### Editors, toolchains and simulators
+
+`dots editors --parity` needs the local plugin cache, Node, Python, Rust,
+LLDB, Prettier and StyLua. It checks Zed task definitions, executes their
+commands, drives the Neovim picker and stops at breakpoints using command
+line debuggers. For the GUI trial copy `.mise/editor` outside this checkout,
+review and trust its mise file, then open that folder in Zed. Run mise
+test and format. Set breakpoints on line 2 for Python and Node and line 3
+for Rust. Each [Zed launch configuration](https://zed.dev/docs/debugger)
+should stop with `answer` equal to 42. CI checks the same formatter policy.
+
+`dots lab rust` requires rust-analyzer and rust-src for each tested
+toolchain. `dots lab android --apply` installs missing command-line tools
+after checking the archive hash. From a trusted project use
+`dots lab ios UDID --task build` to preview and add `--apply` to boot and
+run the declared task. It receives SIMULATOR_UDID, the simulator SDKROOT
+and CODE_SIGNING_ALLOWED=NO. Review the project task before running it,
+since it controls the actual compiler flags.
+
+### Video
+
+`dots media render recipe.json` previews a title overlay. Use trusted
+local inputs beneath the recipe directory. For example, save this JSON
+alongside the three files and use `--apply` to render a private MP4.
+
+```json
+{"video":"clip.mp4","font":"display.ttf","title":"caption.txt"}
+```
+
+Changing the text, font, footage, recipe or renderer invalidates the cache.
+An output hash mismatch stops reuse. `dots media compare FILE` measures
+x264 and VideoToolbox on up to ten seconds at a target of 6 Mbps. The
+temporary lossless reference needs free space. Compare elapsed time, size
+and SSIM across multiple runs and inspect the intended delivery visually
+before changing defaults.

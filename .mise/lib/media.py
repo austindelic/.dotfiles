@@ -90,6 +90,96 @@ def providers():
     return int(not passed)
 
 
+def compare(p):
+    """Compare up to ten seconds, using the same decoded frames and bitrate."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ref = Path(tmp) / "source.mkv"
+        run(
+            "ffmpeg",
+            "-v",
+            "error",
+            "-xerror",
+            "-i",
+            p,
+            "-t",
+            "10",
+            "-map",
+            "0:v:0",
+            "-vf",
+            "scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
+            "-c:v",
+            "ffv1",
+            ref,
+        )
+        for codec in ("libx264", "h264_videotoolbox"):
+            dest = Path(tmp) / (codec + ".mp4")
+            start = time.monotonic()
+            try:
+                run(
+                    "ffmpeg",
+                    "-v",
+                    "error",
+                    "-xerror",
+                    "-i",
+                    ref,
+                    "-c:v",
+                    codec,
+                    "-b:v",
+                    "6M",
+                    "-fps_mode",
+                    "passthrough",
+                    dest,
+                )
+            except subprocess.CalledProcessError:
+                if codec == "libx264":
+                    raise
+                print("VideoToolbox unavailable, use libx264")
+                continue
+            elapsed = time.monotonic() - start
+            result = subprocess.run(
+                [
+                    "ffmpeg",
+                    "-hide_banner",
+                    "-xerror",
+                    "-i",
+                    dest,
+                    "-i",
+                    ref,
+                    "-lavfi",
+                    "ssim",
+                    "-f",
+                    "null",
+                    "-",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+                timeout=120,
+            )
+            score = result.stderr.rsplit(" All:", 1)
+            if len(score) != 2:
+                sys.exit("Missing SSIM measurement")
+            print(
+                codec,
+                round(elapsed, 3),
+                "seconds",
+                dest.stat().st_size,
+                "bytes",
+                "SSIM",
+                float(score[1].split()[0]),
+            )
+
+
+def inputs(p):
+    spec = json.loads(p.read_text())
+    if set(spec) != {"video", "font", "title"}:
+        sys.exit("Expected video, font and title paths")
+    files = {key: (p.parent / value).resolve(strict=True) for key, value in spec.items()}
+    if not all(f.is_file() and f.is_relative_to(p.parent) for f in files.values()):
+        sys.exit("Use regular files inside the recipe directory")
+    return files
+
+
 def main():
     action = os.environ["usage_action"]
     if action == "providers":
@@ -102,6 +192,8 @@ def main():
     ).resolve(strict=True)
     if not p.is_file():
         sys.exit("Supply a regular file")
+    if action == "compare":
+        return compare(p)
     if action == "csv":
         # No raw values, sample rows or user-defined SQL.
         with tempfile.TemporaryDirectory() as tmp:
@@ -154,18 +246,21 @@ def main():
             errors = [k for k, v in rules[preset].items() if video.get(k) != v]
             print(preset, "mismatches", errors)
             return int(bool(errors))
-    elif action != "ocr":
+    elif action not in ("ocr", "render"):
         sys.exit("Unknown media action")
     os.umask(0o077)
-    tool = "ffmpeg" if action == "sheet" else "tesseract"
+    tool = "tesseract" if action == "ocr" else "ffmpeg"
     recipe = {
         "input": sha(p),
         "action": action,
-        "version": run(tool, "-version" if action == "sheet" else "--version").splitlines()[0],
+        "version": run(tool, "-version" if tool == "ffmpeg" else "--version").splitlines()[0],
         "recipe": sha(Path(__file__)),
         "preset": preset,
     }
-    if action == "sheet":
+    if action == "render":
+        files = inputs(p)
+        recipe["files"] = {key: sha(file) for key, file in files.items()}
+    elif action == "sheet":
         capabilities = run("ffmpeg", "-hide_banner", "-filters")
         if "drawtext" not in capabilities:
             sys.exit("Use the mise FFmpeg build with drawtext")
@@ -175,7 +270,7 @@ def main():
         recipe["rasterizer"] = run("magick", "-version").splitlines()[0]
     root = Path.home() / ".local/state/dots/products"
     target = root / (action + "-" + hashlib.sha256(json.dumps(recipe).encode()).hexdigest()[:24])
-    name = "contact.jpg" if action == "sheet" else "result.txt"
+    name = {"sheet": "contact.jpg", "ocr": "result.txt", "render": "render.mp4"}[action]
     print(target / name)
     if target.exists():
         receipt = json.loads((target / "receipt.json").read_text())
@@ -189,7 +284,37 @@ def main():
     with tempfile.TemporaryDirectory(dir=root) as temp:
         stage = Path(temp) / "publish"
         stage.mkdir()
-        if action == "sheet":
+        if action == "render":
+            for key in ("font", "title"):
+                (Path(temp) / key).symlink_to(files[key])
+            subprocess.run(
+                [
+                    "ffmpeg",
+                    "-v",
+                    "error",
+                    "-xerror",
+                    "-nostdin",
+                    "-protocol_whitelist",
+                    "file",
+                    "-i",
+                    files["video"],
+                    "-vf",
+                    "drawtext=fontfile=font:textfile=title:expansion=none:fontcolor=white:fontsize=40:box=1:boxcolor=black@0.6:x=32:y=h-th-32",
+                    "-c:v",
+                    "libx264",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-c:a",
+                    "aac",
+                    stage / name,
+                ],
+                cwd=temp,
+                check=True,
+                timeout=1800,
+            )
+            if inputs(p) != files or any(sha(f) != recipe["files"][k] for k, f in files.items()):
+                sys.exit("Render source changed")
+        elif action == "sheet":
             seconds = float(info["format"]["duration"])
             if not math.isfinite(seconds) or seconds <= 0:
                 sys.exit("Invalid duration")

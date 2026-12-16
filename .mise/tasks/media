@@ -1,6 +1,6 @@
 #!/bin/zsh -ef
 #MISE description="Inspect media, validate deliveries, check fonts, profile CSVs, make sheets or OCR copies"
-#USAGE arg "<action>" help="providers, inspect, check, sheet, fonts, ocr or csv"
+#USAGE arg "<action>" help="providers, inspect, check, render, compare, sheet, fonts, ocr or csv"
 #USAGE arg "[input]" help="Input path relative to the caller"
 #USAGE flag "--preset <name>" default="landscape" help="landscape, vertical or archive"
 #USAGE flag "--apply" help="Publish new products in a private directory"

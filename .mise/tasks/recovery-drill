@@ -1,0 +1,29 @@
+#!/bin/zsh -ef
+#MISE description="Verify a restored private Zed overlay without touching live settings"
+#USAGE arg "<overlay>" help="Path to the private JSON overlay on an unlocked backup"
+umask 077
+file=${DOTS_CALLER:-${MISE_ORIGINAL_CWD:-$PWD}}/$usage_overlay
+if [[ $usage_overlay == /* ]]; then file=$usage_overlay; fi
+[[ -f $file && ! -L $file ]] || { print -u2 'Select a regular JSON file'; exit 1; }
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+if [[ $(stat -f %d "$file") == $(stat -f %d "$HOME") ]]; then
+  print 'Same filesystem as home. This only verifies a local rehearsal.'
+fi
+cat "$file" > "$tmp/overlay.json"
+cmp -s "$file" "$tmp/overlay.json"
+jq -e '(.values|type=="object") and (.omit|type=="array" and all(.[]; type=="string")) and ((.values|length) + (.omit|length) > 0)' "$tmp/overlay.json" >/dev/null 2>&1 || {
+  print -u2 'Expected a nonempty JSON settings object'
+  exit 1
+}
+mkdir -p "$tmp/.local/state/dots/personal"
+mv "$tmp/overlay.json" "$tmp/.local/state/dots/personal/zed.local.json"
+cp -R zed atuin zellij "$tmp/"
+mkdir "$tmp/mise"
+script="$PWD/.mise/lib/personal.py"
+(cd -q "$tmp" && HOME=$tmp usage_apply=true python3 "$script" >/dev/null)
+jq -e --slurpfile overlay "$tmp/.local/state/dots/personal/zed.local.json" '
+  . as $settings | $overlay[0] as $delta |
+  all($delta.values | to_entries[]; . as $entry | ($settings | has($entry.key)) and $settings[$entry.key]==$entry.value) and
+  all($delta.omit[]; . as $key | $settings | has($key) | not)' "$tmp/.config/zed/settings.json" >/dev/null
+print 'Temporary copy verified. Confirm backup encryption and physical independence separately.'

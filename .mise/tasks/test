@@ -10,7 +10,7 @@ if [[ -n $ignored ]]; then
   print -ru2 -- "$ignored"
   exit 1
 fi
-home=$(mktemp -d)
+home=$(mktemp -d "${TMPDIR:-/tmp}/dots second user.XXXXXX")
 trap 'rm -rf -- "$home"' EXIT
 repo=$home/.dotfiles
 mkdir "$repo"
