@@ -1,6 +1,12 @@
 #!/bin/zsh -ef
 #MISE description="Show machine health and maintenance findings"
 #USAGE flag "--apply" help="Save the latest report under ~/.local/state/dots"
+#USAGE flag "--diff" help="Compare the last two private reports"
+#USAGE flag "--support" help="Emit allowlisted check names and durations only"
+#USAGE flag "--weekly" help="Record the scheduled attempt and exit code"
+dir=$HOME/.local/state/dots
+if [[ ${usage_diff:-false} == true ]]; then diff -u "$dir/previous.txt" "$dir/latest.txt" || [[ $? == 1 ]]; exit; fi
+if [[ ${usage_support:-false} == true ]]; then usage_json=true exec .mise/tasks/doctor; fi
 report() {
   local failed=0
   date '+Dotfiles health · %Y-%m-%d %H:%M %Z'
@@ -20,6 +26,10 @@ else
   trap 'rm -f -- "$tmp"' EXIT
   result=0
   report >"$tmp" 2>&1 || result=$?
+  if [[ -f $dir/latest.txt ]]; then cp -p "$dir/latest.txt" "$dir/previous.txt"; fi
+  if [[ ${usage_weekly:-false} == true ]]; then
+    printf '{"time":%s,"exit":%s}\n' "$(date +%s)" "$result" > "$dir/weekly.json"
+  fi
   mv "$tmp" "$dir/latest.txt"
   print "$dir/latest.txt"
   exit $result

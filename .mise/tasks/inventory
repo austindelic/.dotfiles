@@ -1,0 +1,3 @@
+#!/bin/zsh -ef
+#MISE description="Show private recovery locations, inheritance counts and GUI changes"
+exec python3 .mise/lib/diagnostics.py inventory

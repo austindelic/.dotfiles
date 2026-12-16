@@ -7,7 +7,7 @@ for lock in agents/.skill-lock.json skills-lock.json; do
   [[ -f $lock ]] || continue
   names=$(jq -r '.skills | keys[]' "$lock")
   for name in ${(f)names}; do
-    if [[ ! -f agents/skills/$name/SKILL.md ]]; then
+    if [[ ! -f agents/skills/$name/SKILL.md && ! -f agents/private/skills/$name/SKILL.md ]]; then
       print -r -- "$lock  $name"
     fi
   done

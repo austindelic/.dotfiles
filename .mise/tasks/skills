@@ -5,6 +5,8 @@ names=()
 failed=0
 for file in agents/{skills,private/skills}/*/SKILL.md(N); do
   skill=${file:h}
+  name=$skill:t
+  if (( ${names[(Ie)$name]} )); then print -u2 "Duplicate skill directory: $name"; failed=1; fi
   names+=("${skill:t}")
   printf '%-28s' "${skill:t}"
   for host in agents claude; do

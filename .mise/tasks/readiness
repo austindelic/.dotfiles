@@ -1,11 +1,26 @@
 #!/bin/zsh -ef
 #MISE description="Compare this Mac with a fresh clone and test isolated deployment"
+#USAGE flag "--private" help="Check access to the private runtime repository"
 failed=0
+print 'Workstation provisioning'
+for check in 'xcode-select -p' 'xcrun --show-sdk-path' 'brew --prefix' 'git lfs version' 'jq --version'; do
+  if ${=check} >/dev/null 2>&1; then print "Available $check"; else print "Missing $check"; failed=1; fi
+done
+.mise/tasks/inventory
+usage_test=true .mise/tasks/profiles || failed=1
 .mise/tasks/doctor || failed=1
 for cmd in brew mise git-lfs gh; do
   (( $+commands[$cmd] )) || { print -u2 "Missing prerequisite: $cmd"; failed=1; }
 done
-gh auth status --hostname github.com &>/dev/null || { print 'Check GitHub login for the private runtime'; failed=1; }
+if [[ ${usage_private:-false} == true ]]; then
+  if gh api repos/thenextsomething-folder/tns-creative-runtime --silent &>/dev/null; then print 'Private repository accessible'
+  elif gh api rate_limit --silent &>/dev/null; then print 'Private repository unavailable to this account'; failed=1
+  else print 'GitHub offline or authentication unavailable'; failed=1; fi
+else print 'Private access skipped. Use --private to verify.'; fi
+print 'Package and tool status'
+mise bootstrap packages status --missing || failed=1
+mise ls --missing || failed=1
+print 'Deployment only. Tool downloads and app logins are skipped.'
 print 'Changes absent from a clone of HEAD:'
 git status --short
 print 'Restore separately (local paths only):'

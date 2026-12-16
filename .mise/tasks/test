@@ -24,7 +24,7 @@ else
     fi
   done | tar -cf - --null -T - | tar -xf - -C "$repo"
 fi
-(cd "$repo" && python3 .mise/lib/health.py locks)
+(cd "$repo" && python3 .mise/lib/health.py locks && usage_test=true .mise/tasks/profiles)
 (cd "$repo" && HOME="$home" usage_apply=true python3 .mise/lib/personal.py)
 [[ -f $home/.config/zed/settings.json && ! -L $home/.config/zed/settings.json ]]
 [[ -f $home/.config/atuin/config.toml && -f $home/.config/zellij/config.kdl ]]
@@ -44,7 +44,10 @@ isolated() {
     MISE_OFFLINE=1 "$@"
 }
 cd "$home"
+isolated env MISE_CONFIG_DIR="$repo/mise" mise -q dot apply "$home/.config/mise" >/dev/null
+[[ -L .config/mise/.env ]]
 isolated env MISE_CONFIG_DIR="$repo/mise" mise -q dot apply >/dev/null
+grep -qx local .config/zed/settings.json
 isolated mise dot status --json | jq -e '.files | length > 0 and all(.state == "applied")' >/dev/null
 for file in .config/{gh/hosts.yml,nvim/debug.log,mise/config.toml.before-test,zsh/.zcompdump,zsh/.zshrc.zwc.old}; do
   if [[ -e $file || -L $file ]]; then
