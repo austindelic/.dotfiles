@@ -1,0 +1,6 @@
+#!/bin/zsh -ef
+#MISE description="Choose a public profile, preview its files and optionally stage a managed mise setup"
+#USAGE flag "--profile <names>" help="Comma-separated names. Defaults to minimal in noninteractive mode."
+#USAGE flag "--ci" help="Never prompt"
+#USAGE flag "--apply" help="Write the generated configuration. Package installation remains separate."
+exec python3 -B .mise/v2/setup.py

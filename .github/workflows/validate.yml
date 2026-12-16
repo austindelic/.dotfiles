@@ -1,5 +1,10 @@
 name: Validate dotfiles
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "19 3 * * 1"
 concurrency:
   group: validate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -34,6 +39,7 @@ jobs:
             mise exec -- gitleaks dir --redact --no-banner .
           fi
           mise run test
+          mise run verify-v2
           mise run shell-test --portable
       - name: Check project formatter and task parity
         run: |
@@ -47,3 +53,8 @@ jobs:
           for ext in ts lua rs; do
             cmp "main.$ext" "$GITHUB_WORKSPACE/.mise/editor/main.$ext"
           done
+      - name: Install public runtimes twice without credentials
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+        run: |
+          /bin/zsh -ef .mise/v2/public.zsh
+          echo 'Public runtime install, repeat deployment and identity checks passed.' >> "$GITHUB_STEP_SUMMARY"

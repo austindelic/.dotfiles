@@ -1,0 +1,284 @@
+"""Resolve source declarations and publish only managed, unedited profiles."""
+
+import hashlib
+import json
+import platform
+import re
+import shutil
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+from common import apply, arg, home, local, repo, run, save, toml
+
+profiles = toml(repo / ".mise/v2/profiles.toml")
+machine = local / "machine.toml"
+options = toml(machine) if machine.exists() else {}
+dest = home / ".config/mise"
+previous = dest.with_name(".dots-previous")
+source = repo / "mise"
+groups = {
+    name: toml(source / f"config.{name}.toml")["tools"]
+    for name in ("ai", "systems", "hardware", "creative", "mobile")
+}
+tools = toml(source / "config.toml")["tools"]
+for group in groups.values():
+    tools.update(group)
+packages = toml(source / "conf.d/packages.toml")["bootstrap"]
+links = toml(source / "conf.d/dotfiles.toml")["dotfiles"]
+lockfiles = [source / "mise.lock", repo / ".mise/v2/hardware.lock"]
+locks = {k: v for f in lockfiles for k, v in toml(f)["tools"].items()}
+
+
+def lock_for(plan):
+    parts = ["lockfile_version = 5"]
+    for f in lockfiles:
+        for block in re.split(r"(?m)(?=^\[\[tools\.)", f.read_text())[1:]:
+            key = next(iter(tomllib.loads(block)["tools"]))
+            if key in plan["tools"]:
+                parts.append(block.strip())
+    result = "\n\n".join(parts) + "\n"
+    if set(tomllib.loads(result)["tools"]) != set(plan["tools"]):
+        sys.exit("Missing tool lock")
+    return result
+
+
+def resolve(names):
+    selected = {}
+
+    def add(name):
+        if name not in profiles:
+            sys.exit(f"Unknown profile {name}")
+        if name in selected:
+            return
+        p = profiles[name]
+        selected[name] = p
+        for dep in p.get("include", []):
+            add(dep)
+
+    add("core")
+    for name in names.split(","):
+        add(name.strip())
+    result = {"tools": {}, "packages": {}, "dotfiles": {}}
+    for name, p in selected.items():
+        for key in p.get("tools", groups.get(p.get("group"), {})):
+            result["tools"].setdefault(key, name)
+        for pkg in p.get("packages", []):
+            key = pkg if ":" in pkg else "brew:" + pkg
+            if name != "core" and key in options.get("exclude", []):
+                continue
+            result["packages"].setdefault(key, name)
+        for key in p.get("links", []):
+            result["dotfiles"].setdefault("~/" + key, name)
+    return result, [p["check"] for p in selected.values() if "check" in p]
+
+
+def encode(v):
+    if isinstance(v, dict):
+        return "{ " + ", ".join(json.dumps(k) + " = " + encode(x) for k, x in v.items()) + " }"
+    return json.dumps(v)
+
+
+def render(names):
+    result, checks = resolve(names)
+    text = "[settings]\nexperimental = true\n"
+    for category, section, table in [
+        ("tools", "tools", tools),
+        ("packages", "bootstrap.packages", packages["packages"]),
+        ("dotfiles", "dotfiles", links),
+    ]:
+        text += f"\n[{section}]\n"
+        for key in sorted(result[category]):
+            text += encode(key) + " = " + encode(table[key]) + "\n"
+    for tap, url in packages["brew"]["taps"].items():
+        if any(k.startswith("brew:" + tap + "/") for k in result["packages"]):
+            text += "\n[bootstrap.brew.taps]\n" + encode(tap) + " = " + encode(url) + "\n"
+    return text, checks
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def verify(path):
+    if (
+        path.is_symlink()
+        or not path.is_dir()
+        or {p.name for p in path.iterdir()} != {"config.toml", "mise.lock", ".dots.json"}
+        or any(p.is_symlink() for p in path.iterdir())
+    ):
+        sys.exit("Unmanaged setup or extra files. No replacement allowed.")
+    record = json.loads((path / ".dots.json").read_text())
+    for name in ("config.toml", "mise.lock"):
+        if digest(path / name) != record[name]:
+            sys.exit("Local changes detected in " + name)
+    return record["profile"]
+
+
+def publish(names, action, write):
+    if dest.is_symlink():
+        sys.exit("Refusing linked setup")
+    if not dest.exists() and previous.exists():
+        verify(previous)
+        print("Interrupted update. Restore previous setup and rerun.")
+        if write:
+            previous.rename(dest)
+        return
+    if action == "restore":
+        verify(previous)
+        verify(dest)
+        print("Swap active and previous profile, including the lock")
+        if write:
+            with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+                swap = Path(tmp) / "swap"
+                previous.rename(swap)
+                try:
+                    replace(swap)
+                except BaseException:
+                    if swap.exists():
+                        swap.rename(previous)
+                    raise
+        return
+    if action == "upgrade":
+        current = verify(dest)
+        names = arg("first") or current
+    text, checks = render(names)
+    plan, _ = resolve(names)
+    print(
+        platform.mac_ver()[0],
+        platform.machine(),
+        {k: shutil.which(k) for k in ("brew", "git", "mise", "gum")},
+    )
+    print(
+        names,
+        len(plan["tools"]),
+        "runtime requests,",
+        len(plan["packages"]),
+        "brew requests before dependency resolution",
+    )
+    lock = lock_for(plan)
+    print(
+        dest / "config.toml",
+        text,
+        "Write selected mise.lock",
+        hashlib.sha256(lock.encode()).hexdigest(),
+    )
+    print(
+        "Next steps from home: mise bootstrap --dry-run, mise bootstrap, mise install --locked",
+        *checks,
+        sep="\n",
+    )
+    if not write:
+        return
+    if not all(shutil.which(k) for k in ("brew", "git", "mise")) or sys.platform != "darwin":
+        sys.exit("Requires macOS, brew, git and mise")
+    if dest.exists():
+        current = verify(dest)
+        if (dest / "config.toml").read_text() == text and (dest / "mise.lock").read_text() == lock:
+            return
+        if action != "upgrade":
+            sys.exit("Use profiles upgrade for managed changes")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        new = Path(tmp) / "new"
+        new.mkdir()
+        save(new / "config.toml", text)
+        save(new / "mise.lock", lock)
+        save(
+            new / ".dots.json",
+            {"profile": names, **{k: digest(new / k) for k in ("config.toml", "mise.lock")}},
+        )
+        verify(new)
+        if previous.exists() or previous.is_symlink():
+            verify(previous)
+            previous.rename(Path(tmp) / "retired")
+        replace(new)
+
+
+def replace(new):
+    if dest.exists():
+        dest.rename(previous)
+    try:
+        new.rename(dest)
+    except BaseException:
+        if previous.exists() and not dest.exists():
+            previous.rename(dest)
+        raise
+
+
+def main():
+    action = arg("action", "setup")
+    names = arg("profile") or options.get("profile", "minimal")
+    if action == "list":
+        print(*profiles)
+    elif action in ("info", "capabilities"):
+        print(
+            platform.mac_ver()[0],
+            platform.machine(),
+            options.get("form", "auto"),
+            options.get("context", "personal"),
+            names,
+        )
+        print(
+            run("sysctl", "-n", "hw.memsize"),
+            "bytes RAM",
+            run("pmset", "-g", "batt").splitlines()[0],
+        )
+        print(
+            {
+                k: shutil.which(k)
+                for k in ("brew", "mise", "xcodebuild", "displayplacer", "aerospace", "sketchybar")
+            }
+        )
+    elif action == "diff":
+        a, b = [resolve(arg(k))[0] for k in ("first", "second")]
+        for key in a:
+            print(
+                key,
+                "add",
+                sorted(b[key].keys() - a[key].keys()),
+                "remove",
+                sorted(a[key].keys() - b[key].keys()),
+            )
+    elif action == "explain":
+        for name in profiles:
+            for category, items in resolve(name)[0].items():
+                for k, owner in items.items():
+                    if k.split(":")[-1] == arg("first") and owner == name:
+                        print(category, k, "from", owner)
+    elif action == "report":
+        plan, _ = resolve(arg("first") or names)
+        for k in plan["tools"]:
+            print(k, tools[k], "locked", [v["version"] for v in locks.get(k, [])])
+        for k in plan["packages"]:
+            print(k, "rolling")
+    elif action in ("setup", "upgrade", "restore"):
+        if (
+            action == "setup"
+            and not arg("profile")
+            and not arg("ci")
+            and sys.stdin.isatty()
+            and shutil.which("gum")
+        ):
+            names = (
+                ",".join(
+                    run(
+                        "gum",
+                        "choose",
+                        "--no-limit",
+                        "--header",
+                        "Core required. Choose profiles",
+                        *list(profiles)[1:],
+                        timeout=None,
+                    ).splitlines()
+                )
+                or "minimal"
+            )
+        publish(names, action, apply)
+    else:
+        sys.exit("Unknown profile action")
+
+
+if __name__ == "__main__":
+    main()

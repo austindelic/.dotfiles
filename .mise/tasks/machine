@@ -1,0 +1,4 @@
+#!/bin/zsh -ef
+#MISE description="Inspect local hardware and private profile choices"
+#USAGE arg "[action]" default="info" help="info, capabilities or report"
+exec python3 -B .mise/v2/setup.py
