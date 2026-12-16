@@ -2,7 +2,8 @@
 #MISE description="Run disposable compiler, SDK, hardware or environment checks"
 #USAGE arg "<check>" help="native, rust, android, ios, simulator, hdl, filter, board, drc or cache"
 #USAGE arg "[file]" help="KiCad source or simulator identifier"
-#USAGE flag "--apply" help="Save KiCad reports or boot the requested simulator"
+#USAGE flag "--apply" help="Install missing Android CLI tools, save KiCad reports or boot a selected simulator"
+#USAGE flag "--task <name>" help="Project simulator build task to run after boot"
 set -o pipefail
 umask 077
 repo=$PWD
@@ -12,6 +13,15 @@ tmp=${tmp:A}
 trap 'rm -rf -- "$tmp"' EXIT
 cd -q "$tmp"
 export MISE_AUTO_INSTALL=0
+sim_build() {
+  local project=$1 target=$2 name=$3
+  [[ $name == [a-zA-Z0-9_]* && $name != *[^a-zA-Z0-9_:-]* ]] || return 1
+  mise -C "$project" tasks ls --no-global --json | jq -e --arg name "$name" 'any(.[]; .name==$name)' >/dev/null
+  print "Project task $name on $target"
+  if [[ $usage_check == simulator || $usage_apply == true ]]; then
+    SIMULATOR_UDID=$target SDKROOT=$(xcrun --sdk iphonesimulator --show-sdk-path) CODE_SIGNING_ALLOWED=NO mise -C "$project" run "$name"
+  fi
+}
 case $usage_check in
   native)
     xcode-select -p
@@ -37,7 +47,10 @@ case $usage_check in
        print "[tools]\nrust = \"$version\"" > mise.toml
        mise exec -- rustc --version | grep -F "rustc $version "
        mise exec -- cargo --version
+       analyzer=$(mise exec -- rustup which rust-analyzer) || { print -u2 "Install rust-analyzer for $version with rustup component add"; exit 1; }
+       "$analyzer" --version | grep -F "rust-analyzer $version "
        mise exec -- cargo init --vcs none --name sample --quiet
+       mise exec -- "$analyzer" diagnostics .
        mise exec -- cargo build --offline --timings
        print 'fn main(){println!("edited");}' > src/main.rs
        mise exec -- cargo build --offline --timings
@@ -45,11 +58,32 @@ case $usage_check in
     done ;;
   android)
     root=${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}
+    target=$root/cmdline-tools/latest
+    if [[ ! -e $target && ! -L $target ]]; then
+      print "Missing Android CLI tools. --apply installs the verified Google archive in $target"
+      if [[ ${usage_apply:-false} == true ]]; then
+        [[ -d $root && ! -L $root/cmdline-tools ]] || exit 2
+        brew info --json=v2 --cask android-commandlinetools > metadata
+        url=$(jq -er '.casks[0].url' metadata)
+        digest=$(jq -er '.casks[0].sha256' metadata)
+        [[ $url == https://dl.google.com/android/repository/commandlinetools-mac*.zip && $#digest == 64 ]] || exit 2
+        curl -fsSL --proto '=https' --max-time 240 "$url" -o tools.zip
+        print -r -- "$digest  tools.zip" | shasum -a 256 -c -
+        unzip -q tools.zip
+        [[ -x cmdline-tools/bin/sdkmanager ]]
+        mkdir -p "$root/cmdline-tools"
+        [[ ! -e $target && ! -L $target ]]
+        mv -n cmdline-tools "$target"
+      fi
+    fi
     failed=0
     java -version || failed=1
     for bin in platform-tools/adb cmdline-tools/latest/bin/sdkmanager emulator/emulator; do
       if [[ -x $root/$bin ]]; then print "Found $bin"; else print "Missing $bin"; failed=1; fi
     done
+    if [[ -x $target/bin/android ]]; then
+      "$target/bin/android" --no-metrics --version || failed=1
+    elif [[ -x $target/bin/sdkmanager ]]; then "$target/bin/sdkmanager" --version || failed=1; fi
     exit $failed ;;
   simulator)
     xcrun simctl list runtimes -j > runtimes
@@ -59,16 +93,27 @@ case $usage_check in
     id=$(xcrun simctl --set "$tmp/devices" create Fixture "$model" "$(jq -r '.identifier' <<< "$runtime")")
     xcrun simctl --set "$tmp/devices" list devices -j | jq -e --arg id "$id" 'any(.devices[][]; .udid==$id)' >/dev/null
     print '#import <UIKit/UIKit.h>\nint main(void) {return 0;}' > example.m
-    xcrun --sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" example.m -o example
+    cat > mise.toml <<'EOF'
+[tasks.build]
+run = """
+test -n "$SIMULATOR_UDID" && test "$CODE_SIGNING_ALLOWED" = NO
+xcrun --sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -isysroot "$SDKROOT" example.m -o example
+"""
+EOF
+    export MISE_TRUSTED_CONFIG_PATHS=$tmp
+    sim_build "$tmp" "$id" build
+    [[ -x example ]]
     xcrun simctl --set "$tmp/devices" delete "$id"
     print "Simulator fixture and unsigned build passed" ;;
   ios)
-    xcrun simctl list devices available -j > devices
+    xcrun simctl list devices available -j | jq '.devices |= with_entries(select(.key|contains(".iOS-")))' > devices
+    [[ -z $usage_task || -n $usage_file ]] || { print -u2 'Select a simulator ID'; exit 1; }
     jq -e '[.devices[][]] | length>0' devices >/dev/null || { print 'No available simulators'; exit 1; }
     jq -r '.devices[][] | [.name,.udid,.state] | @tsv' devices
     if [[ -n $usage_file ]]; then
       jq -e --arg id "$usage_file" 'any(.devices[][]; .udid==$id)' devices >/dev/null
       if [[ ${usage_apply:-false} == true ]]; then xcrun simctl bootstatus "$usage_file" -b; fi
+      if [[ -n $usage_task ]]; then sim_build "$base" "$usage_file" "$usage_task"; fi
     fi ;;
   hdl)
     cat > gate.v <<'EOF'

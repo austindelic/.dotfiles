@@ -10,7 +10,7 @@ if [[ -n $ignored ]]; then
   print -ru2 -- "$ignored"
   exit 1
 fi
-home=$(mktemp -d)
+home=$(mktemp -d "${TMPDIR:-/tmp}/dots second user.XXXXXX")
 trap 'rm -rf -- "$home"' EXIT
 repo=$home/.dotfiles
 mkdir "$repo"
@@ -57,6 +57,9 @@ for file in .config/{gh/hosts.yml,nvim/debug.log,mise/config.toml.before-test,zs
   fi
 done
 [[ ! -d "Library/Application Support/zen/Profiles" ]]
+[[ ! -e .config/tmux/tmux.conf ]]
+isolated mise -E remote dot apply "$home/.config/tmux" >/dev/null
+[[ .config/tmux/tmux.conf -ef "$repo/tmux/tmux.conf" ]]
 # A fresh shell with no generated bundle must still offer the repair task.
 isolated /bin/zsh -fc 'source ~/.zshenv; source "$ZDOTDIR/.zshrc"; (( $+functions[dots] )) && [[ -z $_plugin_loader ]]' 2>"$home/recovery"
 grep -q 'dots plugins --apply' "$home/recovery"

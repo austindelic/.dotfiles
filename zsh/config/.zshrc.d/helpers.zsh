@@ -18,7 +18,7 @@ zle -N _expand_abbreviation
 bindkey -M viins '^X ' _expand_abbreviation
 
 # Opt in with a positive threshold. Keep the command and arguments private.
-if [[ $ZSH_NOTIFY_SECONDS == <1-> && -z $SSH_CONNECTION && ( $TERM_PROGRAM != ghostty || -n $ZELLIJ ) ]]; then
+if [[ $ZSH_NOTIFY_SECONDS == <1-> && -z $SSH_CONNECTION$SSH_TTY$GHOSTTY_RESOURCES_DIR && ${(L)TERM_PROGRAM} != ghostty ]]; then
   autoload -Uz add-zsh-hook
   _notify_start() { typeset -g _notify_since=$SECONDS; }
   _notify_finish() {

@@ -31,7 +31,6 @@
 "~/.config/neovide" = { source = "~/.dotfiles/neovide", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/nvim" = { source = "~/.dotfiles/nvim", mode = "symlink-each", exclude = [".DS_Store", "*.log", ".repro", ".tests", "data", "debug", "doc/tags", "foo.*", "tt.*"] }
 "~/.config/serie" = { source = "~/.dotfiles/serie", mode = "symlink-each", exclude = [".DS_Store"] }
-"~/.config/tmux" = { source = "~/.dotfiles/tmux", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/wallpapers" = { source = "~/.dotfiles/wallpapers", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/yazi" = { source = "~/.dotfiles/yazi", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/zed" = { source = "~/.dotfiles/zed", mode = "symlink-each", exclude = [".DS_Store", "settings.json"] }

@@ -2,4 +2,6 @@
 #MISE description="Preview Finder preferences or undo a previous change"
 #USAGE flag "--undo" help="Restore old values, including absent keys"
 #USAGE flag "--apply" help="Record and set preferences or restore a saved copy"
+#USAGE flag "--test" help="Exercise real defaults against private fixture domains"
+if [[ $usage_test == true ]]; then exec python3 .mise/lib/check-finder.py; fi
 exec python3 .mise/lib/finder.py

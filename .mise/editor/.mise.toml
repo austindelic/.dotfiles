@@ -1,0 +1,26 @@
+[tasks.build]
+run = "rustc -g main.rs -o sample"
+[tasks.test]
+depends = ["build"]
+run = """
+set -e
+test "$(./sample)" = 42
+test "$(node main.js)" = 42
+test "$(python3 main.py)" = 42
+"""
+[tasks.format]
+run = """
+set -e
+prettier --write main.ts
+stylua main.lua
+rustfmt main.rs
+"""
+[tasks.lint]
+run = """
+set -e
+prettier --check main.ts
+stylua --check main.lua
+rustfmt --check main.rs
+"""
+[tasks.check]
+depends = ["test", "lint"]

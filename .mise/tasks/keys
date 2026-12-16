@@ -1,6 +1,7 @@
 #!/bin/zsh -ef
 #MISE description="Audit remaps, shortcut definitions and terminal configuration"
 #USAGE flag "--probe" help="Read one non-secret test chord in the foreground"
+#USAGE flag "--trial" help="Validate isolated Ghostty effects and quick-terminal variants"
 if [[ ${usage_probe:-false} == true ]]; then
   [[ -t 0 ]] || exit 2
   print 'Press one test chord, never a password'
@@ -15,3 +16,14 @@ jq -r '.profiles[] | select(.selected) | .complex_modifications.rules[] |
    ([.manipulators[].conditions[]?.type]|unique|join(","))] | @tsv' karabiner/karabiner.json
 git grep -inE 'bindkey|^keybind|Ctrl (Space|p)|shift-(up|left|right)|cmd-k shift' -- ghostty/config zellij/config.kdl zsh/config/.zshrc.d zed/keymap.json nvim/lua/config/keymaps.lua
 if (( $+commands[ghostty] )); then ghostty +validate-config >/dev/null; fi
+if [[ $usage_trial == true ]]; then
+  tmp=$(mktemp -d)
+  trap 'rm -rf -- "$tmp"' EXIT
+  cp -R ghostty "$tmp/"
+  for option in 'custom-shader =' 'keybind = global:ctrl+alt+cmd+grave_accent=toggle_quick_terminal'; do
+    cp ghostty/config "$tmp/ghostty/config"
+    print -r -- "$option" >> "$tmp/ghostty/config"
+    ghostty +validate-config --config-file="$tmp/ghostty/config"
+    print "Validated temporary override $option"
+  done
+fi
