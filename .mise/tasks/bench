@@ -11,6 +11,8 @@
 #USAGE flag "--report" help="Compare latest saved medians and p95 with proposed budgets"
 #USAGE flag "--without <integration>" help="Paired isolated trial without mise, fzf-tab, fzf-git.sh, macos or zsh-vi-mode"
 #USAGE flag "--large" help="Include 10000 tracked files in the navigation test"
+#USAGE flag "--plugins" help="Time synchronous sources from a disposable copy of the active bundle"
+if [[ $usage_plugins == true ]]; then exec python3 -B .mise/v2/instrument.py; fi
 if [[ $usage_history == true || $usage_report == true || -n $usage_without ]]; then exec python3 -B .mise/v2/performance.py; fi
 if [[ $usage_large == true ]]; then exec python3 -B .mise/lib/navigation.py; fi
 if [[ $usage_navigation == true ]]; then exec python3 -B .mise/lib/navigation.py; fi

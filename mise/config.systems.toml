@@ -4,7 +4,13 @@ CC = { value = "{{ tools.clang.path }}/bin/clang", tools = true }
 CXX = { value = "{{ tools.clang.path }}/bin/clang++-{{ tools.clang.version | split(pat='.') | first }}", tools = true }
 CLANG_PATH = { value = "{{ tools.clang.path }}/bin/clang", tools = true }
 # LLVM needs the platform SDK headers on macOS.
-SDKROOT = { default = "{% if os() == 'macos' %}{{ exec(command='xcrun --show-sdk-path') }}{% endif %}" }
+# Resolve the selected Xcode SDK without spawning a shell and xcrun per directory.
+# Preserve explicit SDKROOT and let xcrun handle CLT and developer overrides.
+[env.SDKROOT]
+default = """{% set sdk = "/var/db/xcode_select_link/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk" %}\
+{% if os() == 'macos' %}\
+{% if not env.DEVELOPER_DIR and sdk is dir %}{{ sdk | canonicalize }}\
+{% else %}{{ exec(command="xcrun --show-sdk-path") }}{% endif %}{% endif %}"""
 
 [tools]
 odin = "latest"
