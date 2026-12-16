@@ -172,6 +172,8 @@ def publish(names, action, write):
         *checks,
         sep="\n",
     )
+    if dest.exists():
+        print("Existing mise installation. Only unchanged generated profiles can be upgraded.")
     if not write:
         return
     if not all(shutil.which(k) for k in ("brew", "git", "mise")) or sys.platform != "darwin":
@@ -250,10 +252,36 @@ def main():
                 for k, owner in items.items():
                     if k.split(":")[-1] == arg("first") and owner == name:
                         print(category, k, "from", owner)
+    elif action == "inventory":
+        from collections import defaultdict
+
+        owners = defaultdict(list)
+        if shutil.which("brew"):
+            info = json.loads(run("brew", "info", "--json=v2", "--installed", timeout=240))
+            for item in info["formulae"]:
+                owners[item["name"]].extend("brew " + v["version"] for v in item["installed"])
+            for item in info["casks"]:
+                owners[item["token"]].append("cask " + str(item["installed"]))
+        for name, versions in json.loads(run("mise", "ls", "-i", "--json")).items():
+            for item in versions:
+                owners[name.split(":")[-1]].append("mise " + item["version"])
+        for name, entries in sorted(owners.items()):
+            print(
+                name,
+                ", ".join(entries),
+                "review overlap" if len({x.split()[0] for x in entries}) > 1 else "",
+            )
     elif action == "report":
         plan, _ = resolve(arg("first") or names)
         for k in plan["tools"]:
-            print(k, tools[k], "locked", [v["version"] for v in locks.get(k, [])])
+            value = tools[k]
+            spec = value["version"] if isinstance(value, dict) else value
+            kind = (
+                "fixed"
+                if re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+|[0-9]{4}-[0-9]{2}-[0-9]{2}", spec)
+                else "floating request"
+            )
+            print(k, spec, kind, "locked", [v["version"] for v in locks.get(k, [])])
         for k in plan["packages"]:
             print(k, "rolling")
     elif action in ("setup", "upgrade", "restore"):

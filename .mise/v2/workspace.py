@@ -2,12 +2,12 @@
 
 import fcntl
 import hashlib
+import http.client
 import json
 import os
 import re
 import shutil
 import signal
-import socket
 import subprocess
 import sys
 import time
@@ -33,12 +33,18 @@ def plan(data, layout):
     for app in item.get("apps", []):
         if app not in ("Zed", "Ghostty", "Figma", "KiCad", "Safari"):
             sys.exit("Unsupported app")
+    if "health" in item and (
+        "url" not in item
+        or not re.fullmatch(r"/[A-Za-z0-9_.~/-]*", item["health"])
+        or item["health"].startswith("//")
+    ):
+        sys.exit("Expected local health path and preview URL")
     if "url" in item:
         url = urlsplit(item["url"])
         if (
             url.scheme != "http"
             or url.hostname not in ("127.0.0.1", "localhost")
-            or url.username
+            or url.username is not None
             or not url.port
         ):
             sys.exit("Only explicit loopback HTTP ports are allowed")
@@ -133,17 +139,24 @@ def main():
     if item.get("url"):
         url = urlsplit(item["url"])
         for _ in range(60):
+            conn = http.client.HTTPConnection("127.0.0.1", url.port, timeout=0.5)
             try:
-                with socket.create_connection(("127.0.0.1", url.port), timeout=0.25):
+                conn.request("GET", item.get("health", url.path or "/"))
+                if 200 <= conn.getresponse().status < 300:
                     break
-            except OSError:
-                time.sleep(0.25)
+            except (OSError, http.client.HTTPException):
+                pass
+            finally:
+                conn.close()
+            time.sleep(0.25)
         else:
             sys.exit("Service not ready. Inspect workspace status.")
         run("open", item["url"])
     if item.get("arrange") and shutil.which("aerospace"):
         run("aerospace", "workspace", "Code")
     if item.get("terminal"):
+        if os.getenv("ZELLIJ"):
+            sys.exit("Attach from outside the current Zellij session")
         subprocess.run(["zellij", "attach", "--create", session], cwd=caller, check=True)
 
 

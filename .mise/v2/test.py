@@ -29,6 +29,12 @@ def profiles(root):
         assert not any("thenextsomething" in k for k in config["tools"])
         for key in config["tools"]:
             assert key in setup.locks, key
+    setup.options = {
+        "context": "work",
+        "form": "laptop",
+        "variations": {"work": ["developer"], "laptop": ["desktop"]},
+    }
+    assert {"brew:btop", "brew:docker"} <= setup.resolve("minimal")[0]["packages"].keys()
     setup.options = {"exclude": ["brew:docker", "brew:git"]}
     assert "brew:docker" not in setup.resolve("developer")[0]["packages"]
     assert "brew:git" in setup.resolve("developer")[0]["packages"]

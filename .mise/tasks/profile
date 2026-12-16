@@ -1,3 +1,5 @@
 #!/bin/zsh -ef
 #MISE description="Profile startup and real prompt, command and directory hooks in a PTY"
+#USAGE flag "--scans" help="Inspect PATH, repeated initialization and scan candidates"
+if [[ $usage_scans == true ]]; then exec python3 -B .mise/v2/scans.py; fi
 exec python3 -B .mise/lib/profile-shell.py

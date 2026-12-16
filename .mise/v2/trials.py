@@ -64,6 +64,13 @@ def trial(root):
             check=True,
         )
 
+    for bad in ({"url": "https://example.invalid"}, {"tasks": ["-invalid"]}, {"apps": ["unknown"]}):
+        try:
+            workspace.plan({"layouts": {"default": bad}}, "default")
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("Invalid layout accepted")
     call("trust")
     try:
         call("start")
