@@ -57,6 +57,8 @@ if (path=(); rehash; dev search foo); then exit 1; else [[ $? == 127 ]]; fi
   mkdir 'project dir'
   zed() { [[ $1 == "$PWD" ]]; }
   zellij() { [[ $1 == --layout-string ]] && print -r -- "$2" > "$tmp/layout"; }
+  workspace --preview "project dir" | grep -q "project dir"
+  [[ ! -e $tmp/layout ]]
   workspace 'project dir'
   grep -Fq 'project dir"' "$tmp/layout"
   grep -Fq 'split_direction="vertical"' "$tmp/layout"

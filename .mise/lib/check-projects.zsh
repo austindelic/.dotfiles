@@ -23,6 +23,11 @@ FZF_DEFAULT_OPTS='--filter=project' project worktree
 print '[env]\nPORT = 3456' > mise.toml
 touch changed
 project refresh
+project summary --cached | grep -q 'no upstream'
+[[ -z $(project archive) ]]
+git switch -q --detach
+project summary | grep -q detached
+git switch -q main
 project summary --cached | grep -q 'Declared PORT 3456'
 cd "$tmp"
 FZF_DEFAULT_OPTS='--filter=project' project dirty
