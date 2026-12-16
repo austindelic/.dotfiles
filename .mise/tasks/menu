@@ -1,4 +1,4 @@
 #!/bin/zsh -ef
 #MISE description="Choose a read-only check or maintenance preview"
-task=$(gum choose --header 'Dotfiles' doctor status audit skills report sync backup restore update clean)
+task=$(gum choose --header 'Dotfiles' doctor status readiness audit skills report sync backup restore snapshot plugins update clean profile)
 exec mise run "$task"

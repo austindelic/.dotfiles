@@ -1,6 +1,7 @@
 #!/bin/zsh -ef
 #MISE description="Check machine setup, Git LFS assets and shell configuration"
 failed=0
+python3 .mise/lib/health.py locks || failed=1
 if report=$(mise bootstrap status --missing --json); then
   jq -er '"\(.dotfiles.files | length) dotfile entries, \([.packages[].packages[]] | length) packages, \(.tools | length) tools in sync"' <<< "$report"
 else

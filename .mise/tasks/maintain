@@ -1,0 +1,4 @@
+#!/bin/zsh -ef
+#MISE description="Review current health and choose a maintenance preview"
+.mise/tasks/report || print -u2 'One or more checks failed. Review the details above.'
+exec .mise/tasks/menu

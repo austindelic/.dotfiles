@@ -3,6 +3,7 @@
 #USAGE flag "--apply" help="Upgrade tools and installed packages within configured constraints"
 flags=(--dry-run)
 if [[ ${usage_apply:-false} == true ]]; then
+  usage_apply=true .mise/tasks/snapshot
   flags=()
 fi
 mise upgrade --no-prune "${flags[@]}"

@@ -1,0 +1,17 @@
+#!/bin/zsh -ef
+#MISE description="Compare this Mac with a fresh clone and test isolated deployment"
+failed=0
+.mise/tasks/doctor || failed=1
+for cmd in brew mise git-lfs gh; do
+  (( $+commands[$cmd] )) || { print -u2 "Missing prerequisite: $cmd"; failed=1; }
+done
+gh auth status --hostname github.com &>/dev/null || { print 'Check GitHub login for the private runtime'; failed=1; }
+print 'Changes absent from a clone of HEAD:'
+git status --short
+print 'Restore separately (local paths only):'
+for file in mise/.env mise/conf.d/*.local.toml(N) agents/private/skills/*(N/); do
+  [[ -e $file ]] && print -r -- "$file"
+done
+print 'Regenerate on a new machine with dots plugins --apply'
+usage_head=true .mise/tasks/test || failed=1
+exit $failed

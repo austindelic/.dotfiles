@@ -1,5 +1,6 @@
 """Time actual PTY events, without printing the terminal transcript."""
 import fcntl
+import json
 import math
 import os
 from pathlib import Path
@@ -16,7 +17,7 @@ READY = b'\033[?2004h'  # ZLE enables bracketed paste when accepting input
 PROMPT = '\uf179'.encode()  # first visible glyph of this Mac's P10k prompt
 
 
-def measure(config, probe, warmup=False, *, flags="-il", check=None):
+def measure(config, probe, warmup=False, *, flags="-il", check=None, profiling=False):
     home = Path.home()
     # Separate prompt and completion caches. Reuse installed binaries and mise metadata.
     probe.mkdir(exist_ok=True)
@@ -24,7 +25,7 @@ def measure(config, probe, warmup=False, *, flags="-il", check=None):
     for name in ('mise', 'gitstatus'):
         if (cache/name).exists() and not (probe/name).exists():
             (probe/name).symlink_to(cache/name)
-    (probe / '.zshenv').write_text('source ~/.zshenv\nexport ZDOTDIR=$BENCH_CONFIG\n')
+    (probe / '.zshenv').write_text(('zmodload zsh/zprof\n' if profiling else '') + 'source ~/.zshenv\nexport ZDOTDIR=$BENCH_CONFIG\n')
     started = monotonic()
     pid, fd = pty.fork()
     if not pid:
@@ -104,6 +105,16 @@ def main():
     count, baseline, mode = sys.argv[1:]
     if not count.isdecimal() or not 1 <= int(count) <= 100:
         raise SystemExit('Use --runs 1 through 100')
+    compare = os.getenv("usage_compare") == "true"
+    save = os.getenv("usage_apply") == "true"
+    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home()/".local/state")
+    reference = state / "dots" / f"bench-{mode}.json"
+    previous = {}
+    if compare:
+        if not reference.is_file():
+            raise SystemExit("No saved reference for this mode. Run dots bench --apply with the same cache mode first.")
+        previous = json.loads(reference.read_text())
+        print(f"Saved reference: {previous['count']} runs, load {previous['load']:.1f}")
     configs = {'current': Path('zsh/config').resolve()}
     if baseline:
         configs['baseline'] = Path(os.environ.get('MISE_ORIGINAL_CWD', '.')) / baseline
@@ -122,13 +133,27 @@ def main():
     print(f"One-minute load average {load:.1f} to {os.getloadavg()[0]:.1f} on {os.cpu_count()} logical CPUs")
     print(f'{count} {mode} runs per config, milliseconds (median / p95)')
     print('metric'.ljust(16), *(k.rjust(17) for k in configs))
+    medians = {}
     for index, label in enumerate(('prompt paint', 'first command', 'key echo', 'command', 'first Tab', 'cd', 'typing median', 'submit')):
         row = []
         for samples in results.values():
             values = sorted(sample[index] for sample in samples)
             p95 = values[math.ceil(.95 * len(values)) - 1]
             row.append(f'{statistics.median(values):8.1f} / {p95:6.1f}')
+        current = statistics.median(sample[index] for sample in results['current'])
+        medians[label] = current
+        if previous:
+            old = previous['medians'][label]
+            change = current - old
+            flag = ' slower' if change > max(5, old * .2) else ''
+            row.append(f'{change:+8.1f} ms{flag}')
         print(label.ljust(16), *row)
+    if save:
+        reference.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile('w', dir=reference.parent, delete=False) as f:
+            json.dump(dict(medians=medians, count=int(count), load=load), f)
+        os.replace(f.name, reference)
+        print(f'Saved {reference}')
 
 
 if __name__ == '__main__':

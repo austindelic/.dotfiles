@@ -34,6 +34,15 @@ colons. Avoid tabs and newlines in search filenames.
 
 ## Projects
 
+`workspace` picks a project, opens it in Zed and creates a split tmux
+session. `workspace .` uses the current directory. `workspace ~/Projects/app dev`
+also starts the project’s declared `dev` mise task in the second pane.
+Only supply a task for a trusted project.
+
+The Taskwarrior count loads after the first direct `task`, `td` or
+`taskwarrior-tui` command. Set `DOTS_TASK_PROMPT=always` before starting
+Zsh for a count from startup, or `off` to omit it.
+
 - `p [query]` and `p work [query]` browse direct children of `~/Projects`
   and `~/work`. Set `PROJECTS_HOME` and `WORK_HOME` to override these roots.
   Use `p jump NAME` for a name that matches a subcommand. `wo`, `cproj`
@@ -151,3 +160,14 @@ Enter through the next input prompt. These timings are separate because
 showing a key sooner can leave work for the next edit.
 
 See [benchmark results and tradeoffs](../docs/zsh-benchmarks.md) for the measured changes.
+
+
+## Local performance reference
+
+Run `dots profile` for a cold-cache Zsh function profile. Self time excludes
+nested calls. The profiler marks registered hooks with an asterisk and
+discards the private terminal transcript. Use `dots bench --apply` to save
+a warm reference, then `dots bench --compare` to show median changes in
+milliseconds. A slowdown must exceed both 20% and 5 ms to be flagged.
+Add `--cold` to both commands for a separate cold reference. Compare runs
+at similar system load. Saving again replaces the previous reference.

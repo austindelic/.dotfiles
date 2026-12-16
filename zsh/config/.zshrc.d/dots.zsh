@@ -2,7 +2,7 @@
 dots() {
   case ${1:-} in
     ''|help|-h|--help) mise -C "$HOME/.dotfiles" tasks ls --no-global ;;
-    *) mise -C "$HOME/.dotfiles" run "$@" ;;
+    *) DOTS_CALLER=$PWD DOTS_CALLER_PATH=$PATH mise -C "$HOME/.dotfiles" run "$@" ;;
   esac
 }
 

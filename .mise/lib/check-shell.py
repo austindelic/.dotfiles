@@ -22,6 +22,7 @@ def check(fd, expect):
         expect(READY)
 
     verify('(( $+commands[node] && $+commands[python3] && $+commands[clang] && $+functions[mise] )) && [[ -n $ATUIN_SESSION && ${_comps[dots]} == _dots ]]')
+    verify('[[ $_plugin_loader == sheldon ]] && (( $+functions[workspace] ))')
     verify('[[ ${_comps[git]} == _git && -n ${_comps[cd]} ]]')
     send('print ${#_comps} > "$TEST_ROOT/count"')
     expect(READY)
@@ -84,6 +85,9 @@ def check(fd, expect):
     expect(b'MATCH_42')
     expect(READY)
     verify('[[ -s $ZSH_COMPDUMP ]]')
+    send('if [[ ${DOTS_TASK_PROMPT:-auto} == auto ]]; then _dots_start_task_prompt "task list"; fi')
+    expect(READY)
+    verify('[[ ${DOTS_TASK_PROMPT:-auto} != auto || ${POWERLEVEL9K_RIGHT_PROMPT_ELEMENTS[(I)taskwarrior]} -gt 0 ]]')
     sleep(.4)
     send('exit')
 

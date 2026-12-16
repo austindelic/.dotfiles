@@ -1,14 +1,7 @@
 #!/bin/zsh -ef
 #MISE description="Review package prune candidates, tool paths and stale skill records"
 print 'Unlisted formulae (preview only)'
-mise bootstrap packages prune --dry-run
-print '\nMultiple executable paths (including shims)'
-for tool in ffmpeg python3 node clang cmake docker gh; do
-  locations=(${(f)"$(whence -pa "$tool" || true)"})
-  if (( ${#locations} > 1 )); then
-    print -r -- "$tool  ${locations[*]}"
-  fi
-done
+python3 .mise/lib/health.py audit
 print '\nSkills recorded without a local SKILL.md'
 for lock in agents/.skill-lock.json skills-lock.json; do
   [[ -f $lock ]] || continue

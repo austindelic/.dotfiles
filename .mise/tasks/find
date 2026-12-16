@@ -1,0 +1,8 @@
+#!/bin/zsh -ef
+#MISE description="Search tracked settings, key bindings, aliases and functions"
+#USAGE arg "[query]" help="Literal search text, or omit to open fzf"
+if [[ -n ${usage_query:-} ]]; then
+  exec git grep -nIFi -e "$usage_query" -- zsh .mise/tasks git tmux ghostty zed nvim karabiner yazi mise/'*.toml' ':!mise/.mise/*'
+fi
+git grep -nI -e '[^[:space:]]' -- zsh .mise/tasks git tmux ghostty zed nvim karabiner yazi mise/'*.toml' ':!mise/.mise/*' |
+  fzf --delimiter=: --preview='bat -n --color=always --highlight-line {2} -- {1}' --preview-window='+{2}/2'

@@ -1,5 +1,6 @@
 #!/bin/zsh -ef
 #MISE description="Test deployment and app edit capture in a temporary home"
+#USAGE flag "--head" help="Test committed files instead of the current working copies"
 set -o pipefail
 # An accidental force-add would otherwise copy private state into the fixture.
 ignored=$(git ls-files --cached --ignored --exclude-per-directory=.gitignore)
@@ -13,12 +14,17 @@ trap 'rm -rf -- "$home"' EXIT
 repo=$home/.dotfiles
 mkdir "$repo"
 
-# Copy the working versions of tracked files, without .env, local state or Git.
-git ls-files -z | while IFS= read -r -d '' file; do
-  if [[ -e $file || -L $file ]]; then
-    printf '%s\0' "$file"
-  fi
-done | tar -cf - --null -T - | tar -xf - -C "$repo"
+if [[ ${usage_head:-false} == true ]]; then
+  git archive HEAD | tar -xf - -C "$repo"
+else
+  # Copy the working versions of tracked files, without .env, local state or Git.
+  git ls-files -z | while IFS= read -r -d '' file; do
+    if [[ -e $file || -L $file ]]; then
+      printf '%s\0' "$file"
+    fi
+  done | tar -cf - --null -T - | tar -xf - -C "$repo"
+fi
+(cd "$repo" && python3 .mise/lib/health.py locks)
 cp "$repo/mise/.env.example" "$repo/mise/.env"
 # Exercise file deployment without provisioning real tools or credentials.
 rm -f "$repo/.mise.toml" "$repo/mise.lock" "$repo/mise/mise.lock"
@@ -41,6 +47,9 @@ for file in .config/{gh/hosts.yml,nvim/debug.log,mise/config.toml.before-test,zs
   fi
 done
 [[ ! -d "Library/Application Support/zen/Profiles" ]]
+# A fresh shell with no generated bundle must still offer the repair task.
+isolated /bin/zsh -fc 'source ~/.zshenv; source "$ZDOTDIR/.zshrc"; (( $+functions[dots] )) && [[ -z $_plugin_loader ]]' 2>"$home/recovery"
+grep -q 'dots plugins --apply' "$home/recovery"
 [[ -L .config/nvim/init.lua && -L .config/nvim/lua/config/keymaps.lua ]]
 [[ -L .zshenv && -L .config/zsh/.zshrc.d/dots.zsh && -L .config/mise/.env ]]
 [[ -f .agents/skills/find-docs/SKILL.md && ! -e .codex/config.toml ]]
