@@ -1,5 +1,5 @@
 """Read-only checks for workstation and repository state."""
-import json
+import json, hashlib
 import os
 from pathlib import Path
 import re
@@ -18,6 +18,7 @@ def output(*args):
 
 def locks():
     failed = False
+    sums = dict(line.split('  ',1)[::-1] for line in Path('.mise/sidecars.sha256').read_text().splitlines())
     for config in (Path('.mise.toml'), Path('mise/config.toml')):
         root = config.parent
         locked = read(root / 'mise.lock')['tools']
@@ -37,19 +38,22 @@ def locks():
                 if 'aube' in row:
                     for file in ('package.json', 'aube-lock.yaml'):
                         path = root / row['aube']['path'] / file
-                        if not path.is_file():
-                            print(f'Missing npm lock data: {path}')
+                        if not path.is_file() or path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest()!=sums.pop(str(path),None):
+                            print(f'Missing or changed npm lock data: {path}')
                             failed = True
         for name in locked.keys() - tools.keys():
             print(f'{config}: stale lock for {name}')
             failed = True
         print(f'{config}: checked {len(tools)} tool requests')
-    return int(failed)
+    if sums: print("Orphan sidecar checksums")
+    return int(failed or bool(sums))
 
 
 def packages():
     preview = output('mise', 'bootstrap', 'packages', 'prune', '--dry-run')
     names = re.findall(r'^remove brew:(.+)@[^@\s]+$', preview, re.M)
+    if any(('remove' in line.lower() or 'brew:' in line) and not re.fullmatch(r'remove brew:(.+)@[^@\s]+', line) for line in preview.splitlines()):
+        sys.exit('Unexpected package preview. Review mise bootstrap packages prune --dry-run manually.')
     if not names:
         print(preview or 'No unlisted formulae')
         return
