@@ -34,7 +34,7 @@
 "~/.config/tmux" = { source = "~/.dotfiles/tmux", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/wallpapers" = { source = "~/.dotfiles/wallpapers", mode = "symlink-each", exclude = [".DS_Store"] }
 "~/.config/yazi" = { source = "~/.dotfiles/yazi", mode = "symlink-each", exclude = [".DS_Store"] }
-"~/.config/zed" = { source = "~/.dotfiles/zed", mode = "symlink-each", exclude = [".DS_Store"] }
+"~/.config/zed" = { source = "~/.dotfiles/zed", mode = "symlink-each", exclude = [".DS_Store", "settings.json"] }
 
 # Link whole skills. Codex skips individual SKILL.md symlinks.
 "~/.agents/.skill-lock.json" = { source = "~/.dotfiles/agents/.skill-lock.json", mode = "symlink" }

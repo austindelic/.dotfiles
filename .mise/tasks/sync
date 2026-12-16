@@ -2,6 +2,11 @@
 #MISE description="Preview dotfile links and copies, or apply them"
 #USAGE flag "--apply" help="Deploy the configured files"
 if [[ ${usage_apply:-false} == true ]]; then
+  target=$HOME/.config/karabiner/karabiner.json
+  if [[ -L $target || ( -e $target && ! -f $target ) ]] || { [[ -f $target ]] && ! cmp -s "$target" karabiner/karabiner.json; }; then
+    print -u2 "Karabiner differs. Review dots backup or dots restore before syncing."
+    exit 1
+  fi
   mise dot apply
 else
   mise dot apply --dry-run

@@ -24,3 +24,11 @@ name = "Parse Zsh configuration and tasks"
 entry = "zsh -fc 'for file; do zsh -fn \"$file\" || exit 1; done' --"
 language = "system"
 files = '^(\.mise/tasks/|\.mise/lib/.*\.zsh$|zsh/config/\.zfunctions/|zsh/.*(\.zsh|\.zshrc|\.zshenv|\.zprofile|\.zstyles)$)'
+
+[[repos.hooks]]
+id = "public-settings"
+name = "Keep Zed destinations and machine paths private"
+entry = "mise exec -- python3 .mise/lib/personal.py check"
+language = "system"
+pass_filenames = false
+always_run = true

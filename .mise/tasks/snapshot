@@ -1,23 +1,6 @@
 #!/bin/zsh -ef
 #MISE description="Preview a private archive of tracked working files before maintenance"
 #USAGE flag "--apply" help="Write a local archive, excluding ignored and untracked files"
-set -o pipefail
-dir=${XDG_STATE_HOME:-$HOME/.local/state}/dots/snapshots
-if [[ ${usage_apply:-false} != true ]]; then
-  print -r -- "Would archive tracked working files in $dir (no ignored or untracked files)"
-  git diff --stat HEAD
-  exit 0
-fi
-umask 077
-mkdir -p "$dir"
-tmp=$(mktemp "$dir/.snapshot.XXXXXX")
-trap 'rm -f -- "$tmp"' EXIT
-[[ -z $(git ls-files --cached --ignored --exclude-per-directory=.gitignore) ]] || {
-  print -u2 'Refusing to archive tracked files matching ignore rules'; exit 1
-}
-git ls-files -z | while IFS= read -r -d '' file; do
-  if [[ -f $file || -L $file ]]; then printf '%s\0' "$file"; fi
-done | COPYFILE_DISABLE=1 tar -czf "$tmp" --null -T -
-archive="$dir/$(date +%Y%m%d-%H%M%S)-$(git rev-parse --short HEAD)-${tmp##*.}.tar.gz"
-mv "$tmp" "$archive"
-print -r -- "$archive"
+#USAGE flag "--recover <file>" help="Verify and compare by archive basename, extract into a fresh directory with --apply"
+#USAGE flag "--list" help="Review storage and retention"
+exec python3 .mise/lib/snapshot.py

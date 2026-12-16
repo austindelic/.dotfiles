@@ -3,7 +3,7 @@ emulate -L zsh
 local -a choices
 local item root selected
 choices=(
-  'workspace||Open a project in Zed and a split tmux session'
+  'workspace||Open a project in Zed and a split Zellij session'
   'projects|Opt-P|Jump to a project under ~/Projects'
   'work||Jump to a directory under ~/work'
   'files||Find a file and open it in Zed'

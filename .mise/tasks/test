@@ -25,7 +25,13 @@ else
   done | tar -cf - --null -T - | tar -xf - -C "$repo"
 fi
 (cd "$repo" && python3 .mise/lib/health.py locks)
-cp "$repo/mise/.env.example" "$repo/mise/.env"
+(cd "$repo" && HOME="$home" usage_apply=true python3 .mise/lib/personal.py)
+[[ -f $home/.config/zed/settings.json && ! -L $home/.config/zed/settings.json ]]
+[[ -f $home/.config/atuin/config.toml && -f $home/.config/zellij/config.kdl ]]
+print 'local' > "$home/.config/zed/settings.json"
+(cd "$repo" && HOME="$home" usage_apply=true python3 .mise/lib/personal.py)
+grep -qx local "$home/.config/zed/settings.json"
+[[ $(stat -f %Lp "$repo/mise/.env") == 600 ]]
 # Exercise file deployment without provisioning real tools or credentials.
 rm -f "$repo/.mise.toml" "$repo/mise.lock" "$repo/mise/mise.lock"
 print '[settings]\nexperimental = true' > "$repo/mise/config.toml"
@@ -68,6 +74,8 @@ app=.config/karabiner/karabiner.json
 source_file=$repo/karabiner/karabiner.json
 [[ -f $app && ! -L $app ]]
 print '{}' > "$app"
+if (cd "$repo" && isolated env usage_apply=true .mise/tasks/sync); then exit 1; fi
+grep -qx '{}' "$app"
 isolated /bin/zsh -fc 'source .config/zsh/.zshrc.d/dots.zsh; dots backup'
 if cmp -s "$app" "$source_file"; then
   print -u2 "Backup preview modified its source"
