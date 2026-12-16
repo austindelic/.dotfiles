@@ -62,8 +62,7 @@ def locks():
     return int(failed or bool(sums))
 
 
-def packages():
-    preview = output("mise", "bootstrap", "packages", "prune", "--dry-run")
+def prune_candidates(preview):
     names = re.findall(r"^remove brew:(.+)@[^@\s]+$", preview, re.MULTILINE)
     if any(
         ("remove" in line.lower() or "brew:" in line)
@@ -73,6 +72,12 @@ def packages():
         sys.exit(
             "Unexpected package preview. Review mise bootstrap packages prune --dry-run manually."
         )
+    return names
+
+
+def packages():
+    preview = output("mise", "bootstrap", "packages", "prune", "--dry-run")
+    names = prune_candidates(preview)
     if not names:
         print(preview or "No unlisted formulae")
         return

@@ -100,6 +100,10 @@ def check(fd, expect):
         assert (root / "buffer").read_text().strip() == wanted
     send("zle -A _saved_tab _dots_fuzzy_tab; builtin cd ~")
     expect(READY)
+    send(
+        'for pathpart in two-a two-b unique link; do builtin cd "$TEST_ROOT/paths/$pathpart"; done; zoxide query --list > "$TEST_ROOT/immediate"; builtin cd ~'
+    )
+    expect(READY)
     send("fc -P")
     expect(READY)
     send("export FZF_DEFAULT_OPTS=--filter=nonexistent_action_42")
@@ -178,8 +182,15 @@ with tempfile.TemporaryDirectory() as temp:
         MISE_AUTO_INSTALL="0",
     )
     for flags in ("-il", "-i"):
+        if flags == "-i":
+            os.environ["_ZO_RESOLVE_SYMLINKS"] = "1"
+        else:
+            os.environ.pop("_ZO_RESOLVE_SYMLINKS", None)
         os.environ["_ZO_DATA_DIR"] = str(root / f"zoxide{flags}")
         measure(config, root / "cache", flags=flags, check=check)
         recorded = subprocess.check_output(["zoxide", "query", "--list"], text=True)
+        for name in ("two-a", "two-b", "unique"):
+            assert recorded.splitlines().count(str(root / "paths" / name)) == 1
+        assert (str(root / "paths/link") in recorded.splitlines()) == (flags == "-il")
         assert str(project) in recorded.splitlines(), "Project missing from zoxide history"
         print(flags, "passed")

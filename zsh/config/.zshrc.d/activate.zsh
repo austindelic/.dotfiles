@@ -10,6 +10,7 @@ _load_shell_init() {
   local tool=$1 bin=${commands[$1]} tmp
   [[ -n $bin ]] || return 1
   local cache=$XDG_CACHE_HOME/zsh/$tool-${bin:A:h:h:t}.zsh
+  if [[ $tool == zoxide && -n $_ZO_RESOLVE_SYMLINKS ]]; then cache=${cache:r}-physical.zsh; fi
   if [[ $bin == /opt/homebrew/bin/* ]]; then
     if [[ -s $cache && $cache -nt $bin && $cache -nt $ZDOTDIR/.zshrc.d/activate.zsh &&
           ! $XDG_CONFIG_HOME/$tool/config.toml -nt $cache ]]; then

@@ -7,6 +7,20 @@ import sys
 import tempfile
 from pathlib import Path
 
+from health import prune_candidates
+
+assert prune_candidates("") == []
+assert prune_candidates("remove brew:icu4c@78@78.3\nremove brew:tap/owner/pkg@1.2") == [
+    "icu4c@78",
+    "tap/owner/pkg",
+]
+try:
+    prune_candidates("would remove brew:unknown")
+except SystemExit:
+    pass
+else:
+    raise AssertionError("Unknown prune format passed")
+
 repo = Path.cwd()
 python = sys.executable
 with tempfile.TemporaryDirectory(prefix="dots fixture ") as home:

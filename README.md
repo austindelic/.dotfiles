@@ -9,6 +9,9 @@ packages and installs the dev tools.
 | `mise/conf.d/packages.toml` | Homebrew formulae, apps and fonts (macOS) |
 | `mise/config.toml`          | Core tools, profile includes and settings       |
 
+Read the [workstation guide](docs/workstation.md) for a public minimal install,
+private settings, recovery, editor shortcuts, media and SDK checks.
+
 ## New Mac
 
 Install Homebrew, then mise, Git LFS and the GitHub CLI. Sign in to GitHub, because one of
@@ -42,6 +45,8 @@ cd ~/.dotfiles
 mise trust .mise.toml
 mise install --locked prek gitleaks gum fnox
 mise exec -- prek install
+mise run personal --apply
+mise run editors --apply
 mise run plugins --apply
 exec zsh -l
 ```
@@ -182,9 +187,9 @@ Keep it private. Extract into a new directory and compare before restoring
 individual files. Archives are retained until you remove them.
 
 ```sh
-dir=$(mktemp -d)
-tar -xzf "$archive" -C "$dir"
-git diff --no-index -- mise/config.toml "$dir/mise/config.toml"
+dots snapshot --list
+dots snapshot --recover "$archive_basename"
+dots snapshot --recover "$archive_basename" --apply
 ```
 
 ## Tool profiles
@@ -229,9 +234,11 @@ Apple Silicon. Review local tool changes before refreshing with
 new sidecars and private sources before staging. Use `--bump` deliberately.
 
 Run `mise exec -- prek run --all-files` and `dots test` before sharing.
-The Git hook checks staged content with Gitleaks. CI scans the checkout
-commit and runs the deployment fixture without private profiles or a full
-workstation installation.
+The Git hook checks staged content with Gitleaks and rejects private Zed settings.
+CI scans the proposed commit range when it has a base and scans the checkout
+otherwise. It runs isolated deployment and portable shell tests. Review
+changed npm sidecars before refreshing the independent checksums with
+`git ls-files mise/.mise/locks | xargs shasum -a 256 > .mise/sidecars.sha256`.
 
 ## Zsh
 

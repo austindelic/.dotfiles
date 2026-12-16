@@ -31,3 +31,17 @@ if [[ $ZSH_NOTIFY_SECONDS == <1-> && -z $SSH_CONNECTION && ( $TERM_PROGRAM != gh
   add-zsh-hook preexec _notify_start
   add-zsh-hook precmd _notify_finish
 fi
+
+# Keep terminal-managed titles by default. Never include the command or hostname.
+if [[ $DOTS_PROJECT_TITLE == 1 && -t 1 ]]; then
+  autoload -Uz add-zsh-hook
+  _dots_project_title() {
+    local label=${PWD:t} remote=''
+    [[ -z $SSH_CONNECTION ]] || remote='SSH · '
+    [[ $PWD != $HOME ]] || label='~'
+    label=${label//[^[:alnum:]_.~ -]/_}
+    printf '\e]2;%s%s\a' "$remote" "${label[1,50]}"
+  }
+  add-zsh-hook chpwd _dots_project_title
+  _dots_project_title
+fi

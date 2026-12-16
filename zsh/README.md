@@ -26,22 +26,29 @@ command modes. Other Option shortcuts below use insert mode.
 | Option-. / Ctrl-Space | Last argument / accept suggestion if the OS passes the key |
 | Shift-Left / Shift-Right / Shift-Up | Previous, next or parent directory |
 
-Tab completes a single plain directory starting with `~/`, `/`, `./` or
+For common file and directory commands, Tab completes a single plain directory starting with `~/`, `/`, `./` or
 `../` at the end of the line directly. Quoted names, paths containing
 spaces, ambiguous matches and options still go through fzf-tab.
 
 macOS can intercept Ctrl-Space for input sources. Ctrl-P and Ctrl-F retain
 vi editing behavior. The palette uses a chord to avoid those conflicts.
 A directory jump preserves the pending command line and runs normal directory
-hooks. Search uses tab-separated matches and supports spaces, quotes and
-colons. Avoid tabs and newlines in search filenames.
+hooks. Search keeps an encoded path separate from the result text, including when filenames contain tabs or colons.
 
 ## Projects
 
 `workspace` picks a project, opens it in Zed and creates a split Zellij
 session or a tab in the current session. `workspace .` uses the current directory. `workspace ~/Projects/app dev`
 also starts the project’s declared `dev` mise task in the second pane.
-Only supply a task for a trusted project.
+Only supply a task for a trusted project. Use `workspace --preview .` to
+check the layout and session name first. `workspace --resume .` can attach
+to the worktree's named session from outside Zellij. The `watch` and `media`
+layouts each accept two explicit task names, as in
+`workspace --layout watch . dev test-watch`. Inside Zellij use the current
+session. `p resume` selects a worktree first.
+
+Set DOTS_PROJECT_TITLE=1 before startup for a directory-only terminal
+title with an SSH marker. The default leaves titles to the terminal.
 
 The Taskwarrior count loads after the first direct `task`, `td` or
 `taskwarrior-tui` command. Set `DOTS_TASK_PROMPT=always` before starting
@@ -52,11 +59,13 @@ Zsh for a count from startup, or `off` to omit it.
   Use `p jump NAME` for a name that matches a subcommand. `wo`, `cproj`
   and `cdf` remain available.
 - `p refresh` writes a private local Git index under `$XDG_CACHE_HOME/zsh/projects.json`.
-  Refresh explicitly after edits or fetches. `p recent` sorts by commit time
-  or directory modification time. `p dirty` and `p outdated` filter the index.
-  Outdated means behind a local upstream reference. No fetch is performed.
+  Refresh explicitly after edits or fetches. `p recent` prioritizes picker visits, then commit or directory time. `p dirty` and `p outdated` filter the index.
+  Outdated means behind a local upstream reference. Use `p fetch --apply` in a trusted checkout for a network refresh.
   `p archive` lists clean repositories with commits older than 90 days for
-  review only. Check unpushed branches separately before archiving.
+  review only. It requires a recent fetch and index, a matching upstream,
+  no other worktrees and no recent picker visit. Review other local
+  branches separately. Set PROJECT_ROOTS to colon-separated extra roots.
+  Use `p refresh --full` to bypass commit-date reuse.
 - Previews show cached Git metadata, worktrees, language hints, README,
   mise tasks and a numeric PORT declared in mise. `p summary` checks the
   current repo. `p summary --cached` reuses its Git snapshot. Both check
@@ -97,8 +106,10 @@ projects for mise commands. A project can define executable configuration.
 
 1. Run `dots plugins` to review pinned revisions in [plugins.toml](plugins.toml).
 2. Run `dots plugins --apply` to provision Sheldon 0.8.6 through mise, fetch
-   the pinned checkouts and atomically replace the syntax-checked init file
-   in `~/.local/share/dots/sheldon/`. Then start a new shell.
+   the pinned checkouts and publish the whole bundle through
+   `~/.local/share/dots/active`. Start a new shell. Run `dots plugins --verify`
+   to check revisions and `dots plugins --rollback` to preview switching back.
+   Add `--apply` to switch to a previous bundle matching the current pins.
 3. Check `print $_plugin_loader` for `sheldon`. A missing, stale or incomplete
    bundle leaves a basic shell with `dots` available. Run `dots plugins --apply`
    and `exec zsh -l` to recover. Repeat after editing pins.
@@ -158,7 +169,7 @@ startup files. Both sides use the live .zshenv, identical installed tools,
 and a login PTY starting in the home directory. Run order alternates.
 Warm runs prepopulate separate caches. Cold runs get fresh Zsh, completion
 and Powerlevel10k caches with installed plugins, gitstatus and mise available.
-Prompt paint uses this theme's Apple glyph. First command measures an
+First precmd measures the benchmark marker before ZLE accepts input. First command measures an
 immediately queued expression through its expanded output. Key echo measures
 one character. Command and cd include the redraw to the next ZLE input.
 First Tab completes a unique directory prefix and waits for a ZLE widget.
@@ -178,4 +189,7 @@ discards the private terminal transcript. Use `dots bench --apply` to save
 a warm reference, then `dots bench --compare` to show median changes in
 milliseconds. A slowdown must exceed both 20% and 5 ms to be flagged.
 Add `--cold` to both commands for a separate cold reference. Compare runs
-at similar system load. Saving again replaces the previous reference.
+at similar system load. The last ten runs are kept for each mode.
+Use `--ready` to fill the editor buffer before timing Tab and Enter.
+Queued and ready runs have independent histories. Both verify the edited
+line and destination. The PTY cannot measure display latency.
