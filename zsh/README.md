@@ -193,3 +193,9 @@ at similar system load. The last ten runs are kept for each mode.
 Use `--ready` to fill the editor buffer before timing Tab and Enter.
 Queued and ready runs have independent histories. Both verify the edited
 line and destination. The PTY cannot measure display latency.
+
+Run `dots bench --navigation` for a separate one-pass test of an empty
+folder, repository, subfolder, worktree, second project and environment
+exit. It checks both the actual path and a fixture-specific mise variable.
+Use `p reviews` for a network lookup of pull requests in the current
+repository. The star marks the branch in the cached project index.

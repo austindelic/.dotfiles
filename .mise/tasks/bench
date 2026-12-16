@@ -6,6 +6,8 @@
 #USAGE flag "--cold" help="Use fresh Zsh caches for each sample"
 #USAGE flag "--compare" help="Compare to the most recent saved run in this cache mode"
 #USAGE flag "--apply" help="Save this run as the local benchmark reference"
+#USAGE flag "--navigation" help="Run one separate trusted fixture with worktree and environment transitions"
+if [[ $usage_navigation == true ]]; then exec python3 -B .mise/lib/navigation.py; fi
 mode=warm
 if [[ ${usage_cold:-false} == true ]]; then mode=cold; fi
 exec python3 .mise/lib/bench.py "${usage_runs:-10}" "${usage_baseline:-}" "$mode"
