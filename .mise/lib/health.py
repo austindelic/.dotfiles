@@ -121,6 +121,18 @@ def explain(name, verbose=False):
         if verbose:
             raise SystemExit(f"{name} missing from PATH")
         return
+    if name in {"node", "python3", "rustc", "cargo", "clang", "ffmpeg"}:
+        home = Path.home()
+        installs = Path(os.getenv("MISE_DATA_DIR") or home / ".local/share/mise")
+        selected = found[0]
+        managed = selected.is_relative_to(installs) or selected.resolve().is_relative_to(
+            installs.resolve()
+        )
+        cargo = Path(os.getenv("CARGO_HOME") or home / ".cargo") / "bin"
+        if name in ("rustc", "cargo") and selected.parent == cargo:
+            managed = True
+        if not managed:
+            print(f"Review {name}: expected mise or its Rust toolchain, found {selected}")
     binaries = {}
     for path in found:
         if (

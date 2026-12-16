@@ -225,6 +225,50 @@ if mode == "summary":
     summary(Path(run(path, "git", "rev-parse", "--show-toplevel") or path), "--cached" in args[1:])
     sys.exit()
 
+if mode == "reviews":
+    import shutil
+
+    if not shutil.which("gh"):
+        sys.exit("Missing GitHub CLI")
+    directory = Path(args[0]).resolve()
+    row = data.get(str(directory))
+    if row:
+        print("Cached branch", clean(row.get("branch", "")), date.fromtimestamp(row["checked"]))
+    try:
+        result = subprocess.run(
+            [
+                "gh",
+                "pr",
+                "list",
+                "--json",
+                "number,headRefName,reviewDecision,isDraft",
+                "--limit",
+                "50",
+            ],
+            cwd=directory,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            env=dict(os.environ, GH_PROMPT_DISABLED="1"),
+        )
+        prs = json.loads(result.stdout)
+        if not isinstance(prs, list):
+            raise ValueError
+        print(len(prs), "open pull requests returned")
+        for pr in prs:
+            head = pr["headRefName"]
+            marker = "*" if row and row.get("branch") == head else " "
+            print(
+                marker,
+                pr["number"],
+                clean(head),
+                "draft" if pr["isDraft"] else clean(pr["reviewDecision"] or "pending"),
+            )
+    except (subprocess.SubprocessError, KeyError, TypeError, ValueError, OSError):
+        sys.exit("Review provider unavailable or unexpected response")
+    sys.exit()
+
 if mode == "manager":
     print(manager(Path.cwd()))
     sys.exit()

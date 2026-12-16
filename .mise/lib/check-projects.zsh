@@ -48,4 +48,13 @@ git fetch -q
 project refresh --full
 project summary --cached | grep -q '1 ahead 1 behind'
 [[ -z $(project archive) ]]
+mkdir -p "$tmp/bin"
+cat > "$tmp/bin/gh" <<'MOCK'
+#!/bin/sh
+printf '%s\n' '[{"number":1,"headRefName":"main","reviewDecision":"APPROVED","isDraft":false}]'
+MOCK
+chmod +x "$tmp/bin/gh"
+PATH="$tmp/bin:$PATH" project reviews | grep -Fq '* 1 main APPROVED'
+print '#!/bin/sh\nexit 1' > "$tmp/bin/gh"
+if PATH="$tmp/bin:$PATH" project reviews 2>/dev/null; then exit 1; fi
 echo 'projects passed'

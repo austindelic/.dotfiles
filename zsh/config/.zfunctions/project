@@ -67,7 +67,7 @@ project summary [--cached] | history [directory|workspace|session|global]'
     return ;;
   fetch) [[ $2 == --apply ]] || { print 'Preview git fetch in current checkout. Use project fetch --apply'; return; }
     git fetch && project refresh; return ;;
-  reviews) mise exec -- gh pr list --json number,headRefName,reviewDecision,isDraft --limit 50; return ;;
+  reviews) python3 "$PROJECT_INFO" reviews "$(git rev-parse --show-toplevel || print -r -- "$PWD")"; return ;;
   resume) ( project worktree && workspace --resume . ); return ;;
   refresh|archive)
     local -x PROJECT_FULL=0
