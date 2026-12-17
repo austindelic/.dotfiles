@@ -1,0 +1,49 @@
+[core]
+tools = ["python","node","uv"]
+packages = ["atuin","bat","eza","fd","fzf","gh","git","git-lfs","neovim","ripgrep","yazi","zellij","zoxide"]
+links = [".zshenv",".hushlogin",".config/git/config",".config/zsh",".config/bat",".config/eza",".config/nvim",".config/yazi"]
+check = "Run mise run plugins --apply, then open a new login shell."
+
+[minimal]
+[developer]
+tools = ["go","rust","mr-boxington","zig"]
+packages = ["lazygit","docker","ccache","cmake","brew-cask:zed","brew-cask:ghostty"]
+links = [".config/lazygit",".config/zed",".config/ghostty"]
+check = "Run dots editors and review editor dependencies."
+[web]
+include = ["developer"]
+tools = ["bun"]
+packages = ["esbuild","caddy"]
+[ai]
+tools = ["ollama"]
+packages = ["opencode","brew-cask:claude-code","brew-cask:codex"]
+check = "Run dots ai status before signing into any provider."
+[creative]
+tools = ["ffmpeg","typst"]
+packages = ["imagemagick","tesseract"]
+check = "Check fonts and dots media providers."
+[hardware]
+group = "hardware"
+packages = ["ngspice","brew-cask:kicad","probe-rs/probe-rs/probe-rs"]
+check = "Run dots lab status before connecting a board."
+[mobile]
+group = "mobile"
+packages = ["cocoapods","brew-cask:android-studio"]
+check = "Review Xcode licensing and dots lab android."
+[desktop]
+packages = ["btop"]
+links = [".config/btop",".config/ghostty"]
+check = "Review dots windows and dots displays list before changing the desktop."
+[workstation]
+include = ["developer","web","ai","creative","hardware","mobile","desktop"]
+
+# Never included by workstation or by the default Homebrew installation.
+[aerospace]
+optional = ["brew-cask:nikitabobko/tap/aerospace"]
+check = "Review dots windows check and dots windows config before enabling AeroSpace."
+[displays]
+optional = ["brew:displayplacer"]
+check = "Capture a display arrangement locally before switching."
+[bar]
+optional = ["brew:FelixKratz/formulae/sketchybar"]
+check = "Review dots bar config before starting SketchyBar."

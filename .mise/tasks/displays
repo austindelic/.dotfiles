@@ -1,0 +1,6 @@
+#!/bin/zsh -ef
+#MISE description="Capture and restore displayplacer arrangements"
+#USAGE arg "[action]" default="list" help="list,save,use"
+#USAGE arg "[name]" help="laptop, desk, presentation or ultrawide"
+#USAGE flag "--apply" help="Save or switch the selected arrangement"
+exec python3 -B .mise/v2/displays.py

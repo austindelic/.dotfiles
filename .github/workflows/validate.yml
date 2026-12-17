@@ -1,5 +1,10 @@
 name: Validate dotfiles
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "19 3 * * 1"
 concurrency:
   group: validate-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -34,6 +39,7 @@ jobs:
             mise exec -- gitleaks dir --redact --no-banner .
           fi
           mise run test
+          mise run verify-v2
           mise run shell-test --portable
       - name: Check project formatter and task parity
         run: |
@@ -43,3 +49,13 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/formatters" --ignore-scripts --no-audit --no-fund prettier@3.8.1
           export PATH="$RUNNER_TEMP/formatters/node_modules/.bin:$PATH"
           mise run check
+          mise run format
+          for ext in ts lua rs; do
+            cmp "main.$ext" "$GITHUB_WORKSPACE/.mise/editor/main.$ext"
+          done
+      - name: Install public runtimes twice without credentials
+        env:
+          DOTS_CI_BREW: '1'
+        run: |
+          /bin/zsh -ef .mise/v2/public.zsh
+          echo 'Core packages, locked runtimes, repeat deployment and synthetic identity checks passed.' >> "$GITHUB_STEP_SUMMARY"

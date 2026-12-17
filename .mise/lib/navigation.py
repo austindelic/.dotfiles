@@ -61,6 +61,11 @@ with tempfile.TemporaryDirectory(prefix="navigation ") as directory:
 
     git("init", "-q", "-b", "main")
     git("add", ".mise.toml")
+    if os.getenv("usage_large") == "true":
+        for i in range(10000):
+            (source / "sub" / str(i)).touch()
+        git("add", "sub")
+        assert len(subprocess.check_output(["git", "-C", source, "ls-files", "sub"]).splitlines()) == 10000
     git(
         "-c",
         "user.name=fixture",

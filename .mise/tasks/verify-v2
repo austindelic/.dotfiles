@@ -1,0 +1,5 @@
+#!/bin/zsh -ef
+#MISE description="Verify workstation modules in an isolated home"
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+env -i HOME="$tmp" USER=fixture PATH="$PATH" MISE_OFFLINE=1 MISE_AUTO_INSTALL=0 python3 -B .mise/v2/test.py

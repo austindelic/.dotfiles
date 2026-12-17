@@ -1,0 +1,5 @@
+{
+  "Rust": ["rust-analyzer", "rust_analyzer", "rust-analyzer", ["rust"]],
+  "TypeScript": ["typescript-language-server", "ts_ls", "typescript-language-server", ["typescript", "typescriptreact", "javascript", "javascriptreact"]],
+  "Python": ["pyright", "pyright", "pyright-langserver", ["python"]]
+}

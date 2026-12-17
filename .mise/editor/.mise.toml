@@ -11,6 +11,7 @@ test "$(python3 main.py)" = 42
 [tasks.format]
 run = """
 set -e
+export PATH="$PATH:${NVIM_MASON_BIN:-${XDG_DATA_HOME:-$HOME/.local/share}/nvim/mason/bin}"
 prettier --write main.ts
 stylua main.lua
 rustfmt main.rs
@@ -18,6 +19,7 @@ rustfmt main.rs
 [tasks.lint]
 run = """
 set -e
+export PATH="$PATH:${NVIM_MASON_BIN:-${XDG_DATA_HOME:-$HOME/.local/share}/nvim/mason/bin}"
 prettier --check main.ts
 stylua --check main.lua
 rustfmt --check main.rs

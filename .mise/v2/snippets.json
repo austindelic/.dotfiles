@@ -1,0 +1,4 @@
+{
+  "Guard main": {"prefix":"pymain","body":["if __name__ == \"__main__\":","    ${1:main}()"]},
+  "Test function": {"prefix":"pytestfn","body":["def test_${1:name}():","    assert ${2:result} == ${3:expected}"]}
+}

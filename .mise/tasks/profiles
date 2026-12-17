@@ -3,6 +3,10 @@
 #USAGE flag "--minimal" help="Generate a public core profile"
 #USAGE flag "--apply" help="Create the minimal configuration only in an empty location"
 #USAGE flag "--test" help="Resolve both profiles offline without local overrides"
+#USAGE arg "[action]" help="list, diff, explain, report, upgrade or restore"
+#USAGE arg "[first]" help="Profile combination or tool name"
+#USAGE arg "[second]" help="Second combination for diff"
+if [[ -n $usage_action ]]; then exec python3 -B .mise/v2/setup.py; fi
 set -o pipefail
 umask 077
 minimal() {

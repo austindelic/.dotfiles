@@ -27,6 +27,20 @@ def check(fd, expect):
         "(( $+commands[node] && $+commands[python3] && $+commands[clang] && $+functions[mise] )) && [[ -n $ATUIN_SESSION && ${_comps[dots]} == _dots ]]"
     )
     verify("[[ $_plugin_loader == sheldon ]] && (( $+functions[workspace] ))")
+    verify("[[ $(bindkey -M viins '^G^B') == *fzf-git-branches-widget ]]")
+    # Keep the fake command and history ID inside a subshell.
+    (root / "history-end").unlink(missing_ok=True)
+    verify(
+        """( atuin() { print -r -- "$@" > "$TEST_ROOT/history-end"; }; """
+        """ATUIN_HISTORY_ID=fixture; __atuin_preexec_time=$EPOCHREALTIME; """
+        """(exit 17); _atuin_precmd; [[ -z $ATUIN_HISTORY_ID ]] )"""
+    )
+    for _ in range(100):
+        if (root / "history-end").exists() and (root / "history-end").stat().st_size:
+            break
+        sleep(0.02)
+    assert re.fullmatch(r"history end --hook --exit 17 --duration=\d+ -- fixture", (root / "history-end").read_text().strip())
+
     verify("[[ ${_comps[git]} == _git && -n ${_comps[cd]} ]]")
     send('print ${#_comps} > "$TEST_ROOT/count"')
     expect(READY)
