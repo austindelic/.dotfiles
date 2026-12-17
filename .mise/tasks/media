@@ -1,7 +1,8 @@
 #!/bin/zsh -ef
 #MISE description="Inspect media, validate deliveries, check fonts, profile CSVs, make sheets or OCR copies"
-#USAGE arg "<action>" help="providers, inspect, check, render, compare, sheet, fonts, ocr or csv"
+#USAGE arg "<action>" help="new, inventory, validate, manifest, archive-check, providers, inspect, check, render, compare, sheet, fonts, ocr or csv"
 #USAGE arg "[input]" help="Input path relative to the caller"
 #USAGE flag "--preset <name>" default="landscape" help="landscape, vertical or archive"
 #USAGE flag "--apply" help="Publish new products in a private directory"
+case $usage_action in new|inventory|validate|manifest|archive-check) exec python3 -B .mise/v2/production.py ;; esac
 exec python3 .mise/lib/media.py

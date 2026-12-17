@@ -1,0 +1,9 @@
+#!/bin/zsh -ef
+#MISE description="Search local resources or review Git activity"
+#USAGE arg "[action]" default="menu" help="menu,processes,ports,branches,worktrees,repos,recent,sessions,containers,services,launchd,tasks,docs,history,changes,review,health"
+#USAGE flag "--list" help="Print all rows without fzf"
+#USAGE flag "--ref <branch>" help="Compare with this local branch"
+#USAGE flag "--service <formula>" help="Select an installed Homebrew service"
+#USAGE flag "--operation <verb>" help="start, stop or restart"
+#USAGE flag "--apply" help="Perform selected service action"
+exec python3 -B .mise/v2/palette.py

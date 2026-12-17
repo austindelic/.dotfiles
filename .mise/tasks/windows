@@ -1,0 +1,5 @@
+#!/bin/zsh -ef
+#MISE description="Preview optional AeroSpace rules and check shortcut collisions"
+#USAGE arg "[action]" default="check" help="check,config,enable,disable"
+#USAGE flag "--apply" help="Create missing config or change running state"
+exec python3 -B .mise/v2/windows.py

@@ -2,6 +2,30 @@
 
 See the [Zsh guide](../zsh/README.md#checking-changes) for the test procedure.
 
+## Mac measurements, 17 December 2026
+
+Twenty PTY runs per mode, median / p95 in milliseconds. Ten logical CPUs, load 9.2–9.9. The session started on AC and later reported battery power. Ready mode acknowledges the edit before timing the key. Queued mode includes input processing. Cold mode resets shell caches while keeping installed tools. These tests exclude GUI rendering.
+
+| Action | Warm ready | Warm queued | Cold ready |
+|---|---:|---:|---:|
+| First command | 253.7 / 327.6 | 261.0 / 409.7 | 473.1 / 617.2 |
+| First Tab | 1.0 / 1.9 | 1.6 / 3.2 | 1.3 / 2.7 |
+| Second Tab | 1.1 / 1.7 | 1.8 / 3.8 | 1.4 / 2.2 |
+| cd /tmp | 73.4 / 90.1 | 82.3 / 127.4 | 79.2 / 98.3 |
+| cd repo | 76.6 / 110.5 | 93.8 / 176.6 | 81.5 / 130.0 |
+
+Run each command from a provisioned login shell.
+
+```sh
+dots bench --ready --runs 20
+dots bench --runs 20
+dots bench --ready --cold --runs 20
+dots bench --large
+dots bench --without mise --ready --runs 3
+```
+
+In the short paired trial, median cd took 81.2 ms with activation and 24.8 ms without. Removing activation sacrifices project environment switching. Keep it enabled. The 10,000-file fixture took 90.2 ms to enter the project in one trial. The older five-run baselines had loads above 73, so they cannot isolate the effect of code changes.
+
 ## Mac measurements, 16 December 2026
 
 Each cell is median / nearest-rank p95. With fewer than 20 samples the
@@ -177,3 +201,22 @@ Four cold pairs ran at 71.8 to 78.5. The median first command improved
 23% warm and 65% cold. Repeated typing improved 69% warm. The warm no-op,
 worst first key, cold Tab and cold submission regressed. The warm prompt
 appeared in 40 ms, but the queued command still took about a second.
+
+## 17 December 2026 · startup and directory hooks
+
+On the same Mac, alternate the previous and revised global mise configuration and Sheldon bundle. Give each side its own warm cache. Keep project activation, Zoxide and Atuin enabled. The previous SDK template invoked xcrun. The new one resolves the selected Xcode SDK directly when possible. The generated Git help widget now invokes its helper on demand and the matching Atuin 18 hook disowns its history writer directly.
+
+| Median ms | Before | After |
+|---|---:|---:|
+| Zsh initialization, interactive command mode | 230.2 | 210.1 |
+| CPU time for that shell and waited children | 169.7 | 151.9 |
+| First command in a login PTY | 385.3 | 406.9 |
+| First simple Tab | 1.9 | 1.1 |
+| Change to /tmp | 109.7 | 104.5 |
+| Return home | 99.5 | 89.5 |
+| Enter dotfiles | 106.5 | 103.3 |
+| Enter zsh subdirectory | 116.6 | 104.1 |
+
+The command-mode test used 20 samples per side after warmup and verified Sheldon, SDKROOT and the mise hook. The PTY test used 10 samples per side with acknowledged input, completion and working-directory checks. One-minute load ranged from 120 to 107 at the endpoints. An earlier trial before the Atuin change showed first command improving from 459 to 339 ms. The reversal under load makes interactive startup inconclusive. Treat these as loaded-machine observations. The 100 ms first-command and 15 ms ordinary directory targets remain unmet.
+
+Use `dots bench --ready --runs 20` on a quiet machine and repeat with `--compare` after saving a reference with `--apply`. Run `dots bench --plugins --runs 5` for synchronous source durations, `dots profile --scans` for measured completion work and `dots bench --navigation --large` for trusted environment and worktree checks. Bundle generation is reversible with `dots plugins --rollback --apply` while the previous generation still matches the manifest.

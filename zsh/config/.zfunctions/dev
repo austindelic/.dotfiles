@@ -17,6 +17,9 @@ for item in "$required[@]"; do
 done
 (( $# )) && shift
 case $action in
+  repos|branches|worktrees|review|changes|health|history|palette)
+    [[ $action == palette ]] && action=menu
+    dots palette "$action" "$@" ;;
   dev)
     [[ -f package.json ]] && rows+=("node · package.json")
     [[ -f Cargo.toml ]] && rows+=("rust · Cargo.toml")

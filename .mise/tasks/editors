@@ -3,6 +3,9 @@
 #USAGE flag "--parity" help="Exercise project tasks, formatters and breakpoints with the prepared editor cache"
 #USAGE flag "--apply" help="Seed a missing Neovim lock and install missing Yazi packages"
 #USAGE flag "--smoke" help="Check Neovim startup with isolated state and a prepared plugin cache"
+#USAGE arg "[action]" help="status, extensions, check, diff, servers or snippets"
+#USAGE flag "--profile <name>" default="developer" help="Select editor dependencies"
+if [[ -n $usage_action ]]; then exec python3 -B .mise/v2/tools.py editors; fi
 lock=${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy-lock.json
 jq -e 'length > 0 and all(.[]; .commit | test("^[0-9a-f]{40}$"))' .mise/nvim-lock.json >/dev/null
 if [[ ! -e $lock && ! -L $lock ]]; then

@@ -1,0 +1,5 @@
+#!/bin/zsh -ef
+#MISE description="Inspect AI tools, shared skills, model availability and integration references"
+#USAGE arg "[action]" default="status" help="status,skills,models,integrations,check,tools"
+#USAGE flag "--model <name>" help="Ollama tag"
+exec python3 -B .mise/v2/tools.py

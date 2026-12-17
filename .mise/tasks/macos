@@ -1,0 +1,7 @@
+#!/bin/zsh -ef
+#MISE description="Preview typed preferences and restore individual keys"
+#USAGE arg "[action]" default="status" help="status,diff,apply,restore"
+#USAGE flag "--group <name>" help="Preference group"
+#USAGE flag "--key <name>" help="Single setting"
+#USAGE flag "--apply" help="Write only selected changes"
+exec python3 -B .mise/v2/macos.py
