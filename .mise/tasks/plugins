@@ -44,10 +44,13 @@ fsh=$data/repos/github.com/zdharma-continuum/fast-syntax-highlighting/fast-synta
 code=$(<"$fsh")
 call='_zsh_highlight_bind_widgets || {'
 [[ $code == *"$call"* ]] || { print -u2 'Review the highlighter bindings for this revision'; exit 1; }
+# add-zle-hook-widget runs named hooks with their own read-only WIDGET.
+code=${code/'$WIDGET == zle-line-finish'/'$WIDGET == _dots_highlight_finish'}
+code=${code/'$WIDGET == zle-isearch-update'/'$WIDGET == _dots_highlight_search'}
 hooks=$(cat <<'ZSH'
 autoload -Uz add-zle-hook-widget
-_dots_highlight_finish() { local -h WIDGET=zle-line-finish; _zsh_highlight; }
-_dots_highlight_search() { local -h WIDGET=zle-isearch-update; _zsh_highlight; }
+zle -N _dots_highlight_finish _zsh_highlight
+zle -N _dots_highlight_search _zsh_highlight
 add-zle-hook-widget line-pre-redraw _zsh_highlight &&
   add-zle-hook-widget line-finish _dots_highlight_finish &&
   add-zle-hook-widget isearch-update _dots_highlight_search || {

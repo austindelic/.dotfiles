@@ -79,6 +79,24 @@ def check(fd, expect):
     expect(READY)
     colors, suggestion = map(int, (root / "editor").read_text().split())
     assert colors and suggestion, "Expected highlighting and a visible autosuggestion"
+    # Check the first redraw of a bracketed paste in both vi keymaps.
+    send(
+        """_inspect() { print -r -- "$KEYMAP ${#region_highlight}" > "$TEST_ROOT/paste"; """
+        """BUFFER=""; zle accept-line }; bindkey -M vicmd '^XQ' _inspect"""
+    )
+    expect(READY)
+    for keymap in ("main", "vicmd"):
+        if keymap == "vicmd":
+            os.write(fd, b"\x1b")
+            expect(b"\x1b[2 q")  # Normal-mode block cursor
+        os.write(fd, b'\x1b[200~print "dots paste"\x1b[201~')
+        expect(b"dots paste")
+        sleep(0.1)  # ZLE skips highlighting when input is already queued.
+        os.write(fd, b"\x18Q")
+        expect(READY)
+        mode, colors = (root / "paste").read_text().split()
+        assert mode == keymap and int(colors) >= 2, "Missing pasted syntax colors"
+    os.write(fd, b"i")  # The vi plugin retains command mode across prompts.
     # Inspect the completed command without executing the selected task.
     send('_inspect() { print -r -- "$BUFFER" > "$TEST_ROOT/buffer"; BUFFER=""; zle accept-line }')
     expect(READY)
