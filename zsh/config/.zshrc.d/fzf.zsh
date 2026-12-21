@@ -40,6 +40,8 @@ bindkey -M vicmd '^X^P' shell-palette
 bindkey -M viins '^[e' edit-command-line
 bindkey -M viins '^[.' insert-last-word
 bindkey -M viins '^ ' autosuggest-accept
+# zsh-autosuggestions wraps forward-word for partial acceptance.
+bindkey -M viins '^[[1;3C' forward-word
 
 # The async worker waits for a PID handshake even when the buffer is ready.
 # Show the edit before starting the worker, including on a busy machine.

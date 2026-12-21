@@ -59,6 +59,8 @@ def check(fd, expect):
         "^Gb": "fzf-git-branches-widget",
         "^[c": "fzf-cd-widget",
         "^[.": "insert-last-word",
+        "^[[1;3C": "forward-word",
+        "^[f": "shell-search",
         "^[[1;2D": "my-cd-back",
         "^X^P": "shell-palette",
         "^[p": "shell-projects",
@@ -66,9 +68,20 @@ def check(fd, expect):
     for key, widget in keys.items():
         verify(f"[[ $(bindkey -M viins '{key}') == *{widget} ]]")
     verify("[[ $(bindkey -M vicmd '^X^P') == *shell-palette ]]")
+    verify("[[ $POWERLEVEL9K_COMMAND_EXECUTION_TIME_THRESHOLD == 2 ]]")
+    verify(
+        """( atuin() { [[ $ATUIN_QUERY == dots && "$*" == *'--filter-mode directory'* ]] """
+        """&& print dots_local; }; _zsh_autosuggest_fetch_suggestion dots; [[ $suggestion == dots_local ]] )"""
+    )
+    # A near match is only a hint. Running the corrected command would create a file.
+    send('dotsfixture() { touch "$TEST_ROOT/executed"; }; dotsfixtuer; print result_$?')
+    expect(b"Did you mean dotsfixture?")
+    expect(b"result_127")
+    expect(READY)
+    assert not (root / "executed").exists()
     # Test the live editor after redraw, with a local scratch history stack.
     send(
-        'fc -p; print -s -- "print dots_fixture_completion"; '
+        'fc -p; print -s -- "print dots_fixture_completion more"; '
         '_inspect() { local grey="$#BUFFER $(($#BUFFER + $#POSTDISPLAY)) fg=8"; '
         'print -r -- "${#region_highlight} ${#POSTDISPLAY} ${region_highlight[(Ie)$grey]}" > "$TEST_ROOT/editor"; '
         'BUFFER=""; zle accept-line }; zle -N _inspect; bindkey "^XQ" _inspect'
@@ -83,9 +96,33 @@ def check(fd, expect):
     expect(READY)
     colors, suggestion, grey = map(int, (root / "editor").read_text().split())
     assert colors >= 2 and suggestion and grey, "Expected syntax colors and a grey suggestion"
+    # Ctrl-P recalls the scratch history entry with syntax highlighting.
+    os.write(fd, b"\x10")
+    expect(b"completion more")
+    sleep(0.1)
+    os.write(fd, b"\x18Q")
+    expect(READY)
+    colors, suggestion, _ = map(int, (root / "editor").read_text().split())
+    assert colors and not suggestion, "Expected highlighted history without a grey suffix"
+    # Accept one word and then the whole line without submitting either.
+    send(
+        """_inspect() { print -r -- "$BUFFER|$POSTDISPLAY" > "$TEST_ROOT/accepted"; """
+        """BUFFER=""; zle accept-line }"""
+    )
+    expect(READY)
+    for sequence, expected in (
+        (b"\x1b[1;3C", "print dots_fixture_completion |more"),
+        (b"\x1b[C", "print dots_fixture_completion more|"),
+    ):
+        os.write(fd, b"print dots_fixture")
+        expect(b"completion more")
+        os.write(fd, sequence + b"\x18Q")
+        expect(READY)
+        assert (root / "accepted").read_text().rstrip() == expected
     # Check the first redraw of a bracketed paste in both vi keymaps.
     send(
-        """_inspect() { print -r -- "$KEYMAP ${#region_highlight}" > "$TEST_ROOT/paste"; """
+        """_inspect() { print -rn -- "$BUFFER" > "$TEST_ROOT/pasted"; """
+        """print -r -- "$KEYMAP ${#region_highlight}" > "$TEST_ROOT/paste"; """
         """BUFFER=""; zle accept-line }; bindkey -M vicmd '^XQ' _inspect"""
     )
     expect(READY)
@@ -93,11 +130,13 @@ def check(fd, expect):
         if keymap == "vicmd":
             os.write(fd, b"\x1b")
             expect(b"\x1b[2 q")  # Normal-mode block cursor
-        os.write(fd, b'\x1b[200~print "dots paste"\x1b[201~')
+        pasted = b'print "dots paste"\nprint second'
+        os.write(fd, b"\x1b[200~" + pasted + b"\x1b[201~")
         expect(b"dots paste")
         sleep(0.1)  # ZLE skips highlighting when input is already queued.
         os.write(fd, b"\x18Q")
         expect(READY)
+        assert (root / "pasted").read_bytes() == pasted
         mode, colors = (root / "paste").read_text().split()
         assert mode == keymap and int(colors) >= 2, "Missing pasted syntax colors"
     os.write(fd, b"i")  # The vi plugin retains command mode across prompts.
