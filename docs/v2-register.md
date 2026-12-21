@@ -1,6 +1,6 @@
 # Dotfiles 2.0 implementation register
 
-This register tracks the additional 200 requests separately from the original 160. Original ranges indicate related work. Implemented denotes a code or documentation path. It does not certify live validation. 198 have implementation paths. Two hosted outcomes remain external. The evidence labels distinguish simulated integrations from trials on a provisioned Mac. See [validation and release limits](v2.md#validation-and-release-limits).
+This register tracks the additional 200 requests separately from the original 160. Original ranges indicate related work. Implemented denotes a code or documentation path. It does not certify live validation. All 200 have implementation paths. The public installation passed on demand. Automatic delivery of the Monday trigger remains unconfirmed. The evidence labels distinguish simulated integrations from trials on a provisioned Mac. See [validation and release limits](v2.md#validation-and-release-limits).
 
 ## Profiles · original 011–018
 
@@ -68,7 +68,7 @@ dots machine inventory, profiles report, update, verify-v2 and doctor
 | V2-037 | Generate reproducibility reports for each profile. | Implemented |
 | V2-038 | Add dependency update previews with version differences. | Implemented |
 | V2-039 | Support restoring previous tool declarations and locks together. | Implemented |
-| V2-040 | Build a clean-machine reproducibility test. | Implemented · Isolated double install passed locally. Hosted Homebrew run pending |
+| V2-040 | Build a clean-machine reproducibility test. | Implemented · Isolated double install passed locally and on hosted macOS |
 
 ## Preferences · 110
 
@@ -314,7 +314,7 @@ validate.yml, public.zsh and verify-v2
 
 | ID | Request | State |
 |---|---|---|
-| V2-181 | Test a clean public core installation in CI. | Implemented · Hosted core package step added. Local locked runtime and deployment passes only |
+| V2-181 | Test a clean public core installation in CI. | Implemented · [Public core install passed twice on main](https://github.com/austindelic/.dotfiles/actions/runs/50756982658) |
 | V2-182 | Test profile combinations independently. | Implemented |
 | V2-183 | Verify installation without private credentials. | Implemented |
 | V2-184 | Run installation twice and detect unexpected differences. | Implemented |
@@ -322,8 +322,8 @@ validate.yml, public.zsh and verify-v2
 | V2-186 | Test recovery from interrupted installation. | Implemented |
 | V2-187 | Test deployment with conflicting existing files. | Implemented |
 | V2-188 | Test the public template using a synthetic identity. | Implemented |
-| V2-189 | Publish sanitised test summaries. | External — Hosted step must complete to publish its sanitised summary |
-| V2-190 | Run scheduled clean-machine installation verification. | External — Weekly workflow needs a scheduled run on the default branch |
+| V2-189 | Publish sanitised test summaries. | Implemented · [Hosted validation](https://github.com/austindelic/.dotfiles/actions/runs/49851876927) published a fixed summary without machine details |
+| V2-190 | Run scheduled clean-machine installation verification. | Implemented · Monday 03:19 UTC schedule configured. [Manual run](https://github.com/austindelic/.dotfiles/actions/runs/50756982658) passed on main. First scheduled run unconfirmed |
 
 ## Release · 001–020
 
