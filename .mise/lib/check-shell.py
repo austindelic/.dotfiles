@@ -69,16 +69,20 @@ def check(fd, expect):
     # Test the live editor after redraw, with a local scratch history stack.
     send(
         'fc -p; print -s -- "print dots_fixture_completion"; '
-        '_inspect() { print -r -- "${#region_highlight} ${#POSTDISPLAY}" > "$TEST_ROOT/editor"; '
+        '_inspect() { local grey="$#BUFFER $(($#BUFFER + $#POSTDISPLAY)) fg=8"; '
+        'print -r -- "${#region_highlight} ${#POSTDISPLAY} ${region_highlight[(Ie)$grey]}" > "$TEST_ROOT/editor"; '
         'BUFFER=""; zle accept-line }; zle -N _inspect; bindkey "^XQ" _inspect'
     )
     expect(READY)
     os.write(fd, b"print dots_fixture")
     expect(b"completion")
+    # Typing through a suggestion reuses its suffix without an async refresh.
+    os.write(fd, b"_")
+    sleep(0.1)
     os.write(fd, b"\x18Q")
     expect(READY)
-    colors, suggestion = map(int, (root / "editor").read_text().split())
-    assert colors and suggestion, "Expected highlighting and a visible autosuggestion"
+    colors, suggestion, grey = map(int, (root / "editor").read_text().split())
+    assert colors >= 2 and suggestion and grey, "Expected syntax colors and a grey suggestion"
     # Check the first redraw of a bracketed paste in both vi keymaps.
     send(
         """_inspect() { print -r -- "$KEYMAP ${#region_highlight}" > "$TEST_ROOT/paste"; """

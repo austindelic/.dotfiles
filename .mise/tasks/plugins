@@ -51,7 +51,15 @@ hooks=$(cat <<'ZSH'
 autoload -Uz add-zle-hook-widget
 zle -N _dots_highlight_finish _zsh_highlight
 zle -N _dots_highlight_search _zsh_highlight
-add-zle-hook-widget line-pre-redraw _zsh_highlight &&
+_dots_highlight_redraw() {
+  _zsh_highlight
+  # Rebuilding syntax spans drops the grey suffix when typing through a suggestion.
+  local suggestion=${_ZSH_AUTOSUGGEST_LAST_HIGHLIGHT-}
+  if [[ -n $POSTDISPLAY && -n $suggestion && ${region_highlight[(Ie)$suggestion]} == 0 ]]; then
+    region_highlight+=("$suggestion")
+  fi
+}
+add-zle-hook-widget line-pre-redraw _dots_highlight_redraw &&
   add-zle-hook-widget line-finish _dots_highlight_finish &&
   add-zle-hook-widget isearch-update _dots_highlight_search || {
 ZSH
