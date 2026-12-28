@@ -1,6 +1,6 @@
 # Dotfiles 2.0 implementation register
 
-This register tracks the additional 200 requests separately from the original 160. Original ranges indicate related work. Implemented denotes a code or documentation path. It does not certify live validation. All 200 have implementation paths. The public installation passed on demand. Automatic delivery of the Monday trigger remains unconfirmed. The evidence labels distinguish simulated integrations from trials on a provisioned Mac. See [validation and release limits](v2.md#validation-and-release-limits).
+This register tracks the additional 200 requests separately from the original 160. Original ranges indicate related work. Implemented denotes a code or documentation path. It does not certify live validation. All 200 have implementation paths. The public installation passed both on demand and on the Monday schedule. The evidence labels distinguish simulated integrations from trials on a provisioned Mac. See [validation and release limits](v2.md#validation-and-release-limits).
 
 ## Profiles · original 011–018
 
@@ -323,7 +323,7 @@ validate.yml, public.zsh and verify-v2
 | V2-187 | Test deployment with conflicting existing files. | Implemented |
 | V2-188 | Test the public template using a synthetic identity. | Implemented |
 | V2-189 | Publish sanitised test summaries. | Implemented · [Hosted validation](https://github.com/austindelic/.dotfiles/actions/runs/49851876927) published a fixed summary without machine details |
-| V2-190 | Run scheduled clean-machine installation verification. | Implemented · Monday 03:19 UTC schedule configured. [Manual run](https://github.com/austindelic/.dotfiles/actions/runs/50756982658) passed on main. First scheduled run unconfirmed |
+| V2-190 | Run scheduled clean-machine installation verification. | Verified · [Scheduled run on main](https://github.com/austindelic/.dotfiles/actions/runs/50783218802) passed both installation checks on 21 December 2026 |
 
 ## Release · 001–020
 
