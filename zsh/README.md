@@ -23,8 +23,23 @@ command modes. Other Option shortcuts below use insert mode.
 | Option-S / Ctrl-X Space | Insert a snippet / expand the abbreviation before the cursor |
 | Ctrl-G then b, f or h | Git branches, files or commits |
 | Ctrl-R / Ctrl-T / Tab | Atuin history / insert a file / fzf completion |
+| Option-Right / Right | Accept one word / the full grey suggestion at the end of the line |
 | Option-. / Ctrl-Space | Last argument / accept suggestion if the OS passes the key |
 | Shift-Left / Shift-Right / Shift-Up | Previous, next or parent directory |
+
+Ghostty sends a distinct escape sequence for Option-Right so Option-F
+still opens project search. After changing Ghostty settings, press
+**Cmd-Shift-,** to reload them and run `exec zsh -l` in existing shells.
+
+Grey suggestions look for a matching Atuin command in the current directory
+first, then check in-memory history and finally global Atuin history.
+Ctrl-R keeps its global search. If mise cannot resolve a mistyped command,
+Zsh suggests close names and returns 127 without running the suggestion.
+
+Bracketed multiline pastes stay in the editor for review until you press
+Enter. The right prompt shows durations from two seconds and labels normal
+and visual mode. Previous prompts collapse to a single character. Ghostty
+requests a notification after 30 seconds if the window is unfocused.
 
 For common file and directory commands, Tab completes a single plain directory starting with `~/`, `/`, `./` or
 `../` at the end of the line directly. Quoted names, paths containing

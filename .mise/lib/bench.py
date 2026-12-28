@@ -67,6 +67,8 @@ def measure(config, probe, warmup=False, *, flags="-il", check=None, profiling=F
             if not chunk:
                 raise RuntimeError("Zsh closed before completing the probe")
             pending.extend(chunk)
+            if check and b"read-only variable: WIDGET" in pending:
+                raise AssertionError("A ZLE hook tried to overwrite WIDGET")
         del pending[: pending.index(marker) + len(marker)]
         return monotonic()
 

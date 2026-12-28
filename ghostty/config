@@ -11,6 +11,8 @@ macos-icon = xray
 
 # Install Ghostty's terminal definition on servers reached over SSH.
 shell-integration-features = ssh-env,ssh-terminfo
+# Distinguish Option-Right from Option-F (project search) in Zsh.
+keybind = alt+arrow_right=esc:[1;3C
 # Let zsh have Shift+arrows (see zsh/config/.zshrc.d/dirkeys.zsh).
 keybind = shift+arrow_left=unbind
 keybind = shift+arrow_right=unbind

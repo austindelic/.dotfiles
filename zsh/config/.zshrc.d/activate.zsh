@@ -62,8 +62,14 @@ _load_shell_init atuin
   fi
 }
 unfunction _load_shell_init
-# Search in-memory history first to avoid launching Atuin for every keystroke.
-ZSH_AUTOSUGGEST_STRATEGY=(history atuin)
+# The async suggestion worker checks this directory before global history.
+# Keep the query out of process arguments, as in Atuin's own strategy.
+_zsh_autosuggest_strategy_directory() {
+  suggestion=$(ATUIN_QUERY="$1" atuin search --filter-mode directory --search-mode prefix \
+    --cmd-only --author '$all-user' --limit 1 2>/dev/null)
+  [[ $suggestion != "$1" ]] || suggestion=
+}
+ZSH_AUTOSUGGEST_STRATEGY=(directory history atuin)
 
 # Atuin updates LBUFFER after its redraw; redraw again so syntax highlighting runs.
 if (( $+functions[_atuin_search] && ! $+functions[_atuin_search_without_final_redraw] )); then
@@ -86,3 +92,25 @@ claude-or() {
   ANTHROPIC_API_KEY='' \
     command claude "$@"
 }
+
+# mise chains to this handler when it cannot resolve a command. Only suggest
+# names, never run the correction or pass command arguments to the matcher.
+if (( ! $+functions[command_not_found_handler] )); then
+  command_not_found_handler() {
+    print -ru2 -- "zsh: command not found: $1"
+    if [[ $1 != *[^a-zA-Z0-9_.+-]* && $#1 -ge 3 && -n $commands[python3] ]]; then
+      hash -f
+      print -rl -- ${(k)commands} ${(k)aliases} ${(k)builtins} ${(k)functions} |
+        command python3 -ISc '
+import difflib, sys
+word = sys.argv[1]
+names = {s for s in sys.stdin.read().splitlines() if s.isprintable()}
+swaps = [word[:i] + word[i:i+2][::-1] + word[i+2:] for i in range(len(word)-1)]
+matches = [s for s in swaps if s in names] or difflib.get_close_matches(word, names, cutoff=0.8)
+if matches:
+    print("Did you mean " + " or ".join(matches) + "?", file=sys.stderr)
+' "$1"
+    fi
+    return 127
+  }
+fi
